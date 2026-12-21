@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#F4F6F8">
+<title>Emily · Administración</title>
+<style>
+html.theme-loading,html.theme-loading body{background:#F4F6F8!important}
+#themeBootStatus{display:none}
+html.theme-loading body>:not(#themeBootStatus){visibility:hidden!important;pointer-events:none!important}
+html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fixed;inset:0;place-content:center;justify-items:center;gap:8px;background:#F4F6F8;color:#334155;font:14px/1.4 system-ui,Arial,sans-serif;z-index:20000;pointer-events:none}
+#themeBootStatus strong{font:600 32px Georgia,serif;letter-spacing:.10em;color:#26313D}
+</style>
+<script>
+(function(){
+  var root=document.documentElement;
+  root.classList.add("theme-loading");
+  var timer=setTimeout(finish,8500);
+  function finish(){clearTimeout(timer);root.classList.remove("theme-loading");}
+  window.EMILY_THEME_BOOT={finish:finish};
+})();
+</script>
+<link rel="stylesheet" href="inventario.css?v=emily1">
+<script src="config.js?v=emily1" defer></script><script src="cloud.js?v=emily1" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="catalog-editor.js?v=emily1" defer></script><script src="inventario.js?v=emily1" defer></script><script src="admin-auth.js?v=emily1" defer></script>
+</head>
+<body data-mode="online">
+<div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
+<header class="inv-header"><div><span class="inv-brand" id="admin-brand">Emily</span><p>Gestión de inventario</p></div><nav class="admin-nav"><a href="index.html" class="inv-link">← Volver a la tienda</a><button id="logoutAdmin" type="button" class="logout-button" hidden>Cerrar sesión</button></nav></header>
+<section class="login-wrap" id="loginPanel">
+  <div class="login-card">
+    <div class="login-kicker">EMILY · ADMINISTRACIÓN</div><h1>Bienvenido</h1>
+    <p>Inicia sesión para registrar productos y gestionar el inventario de la tienda.</p>
+    <form id="adminLogin" method="post" action="#">
+      <label for="adminEmail">Correo electrónico</label><input id="adminEmail" type="email" autocomplete="username" placeholder="tu correo" required disabled>
+      <label for="adminPassword">Contraseña</label><input id="adminPassword" type="password" autocomplete="current-password" required disabled>
+      <button id="adminLoginSubmit" type="submit" class="primary" disabled>Iniciar sesión</button>
+    </form>
+    <p id="loginStatus" role="status" class="login-status">Comprobando configuración…</p>
+    <a href="recuperar.html" class="login-back">¿Olvidaste tu contraseña?</a><br>
+    <a href="index.html" class="login-back">Volver al catálogo</a>
+  </div>
+</section>
+<main id="adminMain" hidden>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
+<div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
+<div class="toolbar"><label>Buscar modelo<input type="search" id="query" placeholder="Nombre, referencia o código QR"></label><label>Categoría<select id="category"><option value="">Todas</option></select></label><label>Disponibilidad<select id="availability"><option value="">Todos</option><option value="in">Disponible</option><option value="low">Stock bajo</option><option value="out">Agotado</option></select></label><div class="import-wrap"><label class="import-btn" for="importFile">Importar catálogo actualizado</label><input id="importFile" type="file" accept=".js,.json" hidden></div></div>
+<p class="status" id="status" role="status">Agrega productos o edita las unidades, ventas y reposiciones en las fichas.</p>
+<div id="catalog-list" class="catalog-list"></div><div id="adminPagination" class="admin-pagination" hidden><span id="adminCount"></span><button class="secondary" id="adminMore" type="button">Mostrar más productos</button></div>
+<template id="empty"><p class="empty">No se encontraron modelos con esos filtros.</p></template>
+<section id="help" class="help"><h2>Cómo actualizar tu tienda</h2><ol><li>Agrega un artículo nuevo o pulsa <strong>Leer código QR</strong>.</li><li>Completa los datos, fotografía y stock. Guarda el producto.</li><li>Pulsa <strong>Publicar en tienda</strong> para aplicar los cambios.</li><li>Utiliza <strong>Descargar respaldo</strong> para guardar una copia del listado.</li></ol><p>El catálogo actualizado se carga al entrar o recargar la tienda. Los pedidos por correo no reservan ni descuentan unidades reales: registra las ventas confirmadas desde este panel.</p></section>
+</main>
+<dialog id="productEditor" class="admin-dialog" aria-labelledby="editorTitle">
+  <div class="dialog-head"><h2 id="editorTitle">Nuevo producto</h2><button class="dialog-close" id="closeEditor" type="button" aria-label="Cerrar">×</button></div>
+  <form id="productForm" class="editor-form">
+    <div id="replaceInfo" class="replace-info" role="status" hidden><strong id="replaceOld"></strong><p id="replaceSource"></p><p>Introduce tu precio y las existencias reales del artículo nuevo. El anterior conservará sus datos hasta confirmar.</p><div class="replace-links"><a id="replaceSourceLink" target="_blank" rel="noopener noreferrer" hidden>Ver referencia del proveedor ↗</a><button type="button" class="text-action" id="replaceUseImage" hidden>Usar fotografía de referencia (si tengo permiso)</button></div></div>
+    <div class="editor-grid">
+      <label>Referencia / SKU *<input id="itemId" required maxlength="64" placeholder="EMI-00037"></label>
+      <label>Código QR o de barras asociado<input id="itemQR" maxlength="512" placeholder="Escanea o escribe el código"></label>
+      <label class="wide">Nombre del producto *<input id="itemName" required maxlength="160" placeholder="Ej. Pulsera de acero"></label>
+      <label>Categoría *<input id="itemCategory" required maxlength="80" list="categoryOptions" placeholder="Elige o escribe una categoría nueva"><datalist id="categoryOptions"></datalist></label>
+      <label>Tipo o subcategoría<input id="itemType" maxlength="80" list="typeOptions" placeholder="Ej. Pulseras"><datalist id="typeOptions"></datalist></label>
+      <label>Público<select id="itemGender"><option>Unisex</option><option>Mujer</option><option>Hombre</option></select></label>
+      <label>Precio (USD) *<input id="itemPrice" type="number" min="0" step="0.01" max="99999999" required placeholder="0.00"></label>
+      <label>Tallas, separadas por coma<input id="itemSizes" placeholder="S, M, L"></label>
+      <label>Colores, separados por coma<input id="itemColors" placeholder="Negro, Blanco"></label>
+      <label class="wide">Descripción<textarea id="itemDesc" rows="3" maxlength="1500" placeholder="Material, características y detalles del producto"></textarea></label>
+    </div>
+    <section class="editor-section"><h3>Fotografía</h3><div class="image-editor"><div class="image-preview" id="imagePreview"><span>Sin fotografía</span></div><div><label class="file-btn" for="itemImageFile">Cargar foto</label><input type="file" id="itemImageFile" accept="image/jpeg,image/png,image/webp,image/avif" hidden><label>O pega una URL HTTPS / ruta assets<input id="itemImageURL" placeholder="https://..."></label><button type="button" class="text-action" id="removeImage">Quitar fotografía</button><p class="small-help" id="imageStatus">Las fotos cargadas se comprimen y quedan incluidas en catálogo.js.</p></div></div></section>
+    <section class="editor-section"><h3>Existencias</h3><label>Control de stock<select id="itemMode"><option value="total">Una cantidad total para el modelo</option><option value="variants">Por talla y color</option></select></label><label id="totalStockLabel">Unidades iniciales<input type="number" id="itemStock" min="0" max="999999" step="1" value="0"></label><div id="itemVariantSection" hidden><p class="small-help">Indica las unidades de cada combinación.</p><div id="itemVariantRows" class="variant-editor"></div></div></section>
+    <p id="editorError" class="status error" role="alert" hidden></p>
+    <div class="dialog-actions"><button class="secondary" id="cancelEditor" type="button">Cancelar</button><button class="primary" id="saveItem" type="submit">Guardar producto</button></div>
+  </form>
+</dialog>
+<dialog id="scanDialog" class="admin-dialog scan-dialog" aria-labelledby="scanTitle">
+ <div class="dialog-head"><h2 id="scanTitle">Leer QR o código de barras</h2><button type="button" id="closeScan" class="dialog-close" aria-label="Cerrar">×</button></div>
+ <div class="scan-body">
+ <p id="scanIntro">Escanea una etiqueta QR o de barras, o pega el código de cualquier lector. Para un producto nuevo, Emily buscará sus datos.</p>
+ <p id="scanReplacement" class="replace-info" hidden></p>
+ <div class="scan-settings" id="scanSettings"><label>Modo de lectura<select id="scanMode"><option value="consult">Consultar</option><option value="entry">Entrada +</option><option value="sale">Venta −</option></select></label><label id="scanQtyLabel" hidden>Unidades por lectura<input id="scanQty" type="number" min="1" max="999999" step="1" value="1"></label></div>
+ <p id="scanModeHelp" class="small-help">Consulta los datos sin modificar el stock.</p>
+ <form id="scanForm" class="scan-form"><label>Código leído<input id="scanInput" autocomplete="off" maxlength="512" placeholder="Escanea aquí o escribe una referencia" required></label><button class="primary" id="scanSubmit" type="submit">Consultar</button></form>
+ <div class="scan-actions"><button type="button" id="startCamera" class="secondary">Abrir cámara</button><label class="file-btn" for="qrImage">Leer foto de código</label><input type="file" id="qrImage" accept="image/*" hidden></div>
+ <video id="qrVideo" playsinline autoplay muted hidden></video><button type="button" id="stopCamera" class="secondary" hidden>Detener cámara</button>
+ <details class="lookup-import"><summary>Catálogo de referencia de proveedores</summary><p class="small-help">Importa códigos y nombres desde un CSV o JSON para reconocer incluso los códigos propios de tus proveedores. No modifica el inventario.</p><div class="scan-actions"><label class="file-btn" for="lookupFile">Importar referencias</label><input id="lookupFile" type="file" accept=".csv,.json,text/csv,application/json" hidden><button id="lookupTemplate" class="secondary" type="button">Descargar plantilla CSV</button></div><p id="lookupReferenceStatus" class="small-help" role="status"></p></details>
+ <div id="scanPending" class="scan-pending" hidden><strong id="scanPendingName"></strong><p id="scanPendingInfo"></p><label id="scanVariantLabel" hidden>Talla y color<select id="scanVariant"></select></label><section id="scanLookupFields" hidden>
+ <div class="lookup-fields"><label class="lookup-wide">Nombre del producto *<input id="lookupName" maxlength="160" autocomplete="off"></label><label>Categoría *<input id="lookupCategory" maxlength="80" list="categoryOptions" placeholder="Elige o escribe"></label><label>Tu precio de venta (USD) *<input id="lookupPrice" type="number" min="0" max="99999999" step="0.01" placeholder="0.00"></label></div>
+ <p id="lookupDetail" class="small-help" hidden></p><div class="lookup-links"><a id="lookupSourceLink" target="_blank" rel="noopener noreferrer" hidden>Ver fuente ↗</a><a id="lookupSearchWeb" target="_blank" rel="noopener noreferrer" hidden>Buscar código en Internet ↗</a></div>
+ <label id="lookupPhotoChoice" class="lookup-photo" hidden><input id="lookupUseImage" type="checkbox"> Usar la foto de referencia si tengo permiso (<a id="lookupImageLink" target="_blank" rel="noopener noreferrer">ver imagen</a>)</label>
+ <button type="button" id="lookupEditFull" class="text-action">Editar ficha completa / cargar foto propia</button></section><div class="scan-actions"><button id="scanConfirm" type="button" class="primary">Confirmar</button><button id="scanCancel" type="button" class="secondary">Cancelar</button></div></div>
+ <p id="scanCount" class="scan-count" hidden></p>
+ <p class="status" id="scanStatus" role="status">La lectura con cámara o fotografía requiere un navegador compatible y permisos de cámara. El lector USB y el código escrito no los requieren.</p>
+ </div>
+</dialog>
+<dialog id="labelDialog" class="admin-dialog label-dialog" aria-labelledby="labelTitle">
+ <div class="dialog-head"><h2 id="labelTitle">Etiqueta QR</h2><button type="button" id="closeLabel" class="dialog-close" aria-label="Cerrar">×</button></div>
+ <div class="label-body"><h3 id="labelProduct"></h3><canvas id="qrCanvas" aria-label="Código QR del producto"></canvas><strong id="labelCode"></strong><p class="small-help" id="labelHelp"></p><a id="labelPublicLink" class="label-public-link" target="_blank" rel="noopener noreferrer" hidden>Ver ficha pública ↗</a><p id="labelPublishNote" class="small-help" hidden>Si el producto es nuevo, publica los cambios antes de compartir o imprimir su QR.</p><button type="button" class="primary" id="downloadQR">Descargar QR en PNG</button><button type="button" class="secondary" id="toggleRegistrationQR">Generar QR de registro</button></div>
+</dialog>
+<dialog id="appearanceDialog" class="admin-dialog theme-dialog" aria-labelledby="appearanceTitle">
+  <div class="dialog-head"><h2 id="appearanceTitle">Apariencia de Emily</h2><button type="button" class="dialog-close" id="closeAppearance" aria-label="Cerrar">×</button></div>
+  <form id="themeForm" class="theme-form">
+    <div class="theme-layout">
+      <section class="theme-controls">
+        <label class="theme-preset">Paletas profesionales<select id="themePreset"></select></label>
+        <details class="theme-gallery"><summary>Ver las 64 paletas de colores</summary><div id="themePaletteGrid" class="palette-grid" role="region" tabindex="0" aria-label="Paletas disponibles"></div></details>
+        <div id="themeColors" class="theme-colors"></div>
+        <button type="button" class="text-action" id="themeReset">Restaurar colores originales</button>
+      </section>
+      <section class="theme-preview-wrap" aria-label="Vista previa de la tienda">
+        <h3>Vista previa</h3>
+        <div class="theme-preview" id="themePreview">
+          <div class="theme-preview-header">Emily<span>Catálogo</span></div>
+          <div class="theme-preview-hero"><div><small>MODA Y ACCESORIOS</small><strong>El estilo es tuyo.</strong><span class="theme-preview-cta">Ver colección</span></div><img src="assets/hero.webp" alt="Portada de moda"></div>
+          <div class="theme-preview-products"><strong>Nuestros catálogos</strong><div class="theme-preview-cards">
+            <div><img src="assets/producto-01.webp" alt="Cadena de muestra"><span>Cadena dorada Aura</span><b>$12.50</b><small>8 disponibles</small></div>
+            <div><img src="assets/producto-02.webp" alt="Cadena de muestra"><span>Cadena acero Urban</span><b>$14.90</b><small>2 disponibles</small></div>
+          </div></div>
+          <div class="theme-preview-footer">Emily · Moda y accesorios</div>
+        </div>
+      </section>
+    </div>
+    <p class="status" id="themeStatus" role="status"></p>
+    <div class="dialog-actions"><button type="button" class="secondary" id="themeCancel">Cerrar</button><button type="submit" class="primary" id="themeSave">Publicar apariencia</button></div>
+  </form>
+</dialog>
+</body>
+</html>

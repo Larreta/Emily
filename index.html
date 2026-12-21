@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F4F6F8">
+  <meta name="description" content="Descubre ropa, calzado y accesorios para hombres y mujeres. Selecciona tus favoritos y solicita tu pedido en línea.">
+  <title>Emily | Moda y accesorios</title>
+  <style>
+html.theme-loading,html.theme-loading body{background:#F4F6F8!important}
+#themeBootStatus{display:none}
+html.theme-loading body>:not(#themeBootStatus){visibility:hidden!important;pointer-events:none!important}
+html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fixed;inset:0;place-content:center;justify-items:center;gap:8px;background:#F4F6F8;color:#334155;font:14px/1.4 system-ui,Arial,sans-serif;z-index:20000;pointer-events:none}
+#themeBootStatus strong{font:600 32px Georgia,serif;letter-spacing:.10em;color:#26313D}
+</style>
+<script>
+(function(){
+  var root=document.documentElement;
+  root.classList.add("theme-loading");
+  var timer=setTimeout(finish,8500);
+  function finish(){clearTimeout(timer);root.classList.remove("theme-loading");}
+  window.EMILY_THEME_BOOT={finish:finish};
+})();
+</script>
+<link rel="stylesheet" href="styles.css?v=emily1">
+  <script src="config.js?v=emily1" defer></script><script src="cloud.js?v=emily1" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="app.js?v=emily1" defer></script>
+</head>
+<body>
+<div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
+  <a class="skip" href="#catalogo">Ir al catálogo</a>
+  <div class="topbar"><span>Moda, calzado y accesorios</span><span class="topbar-right">Ecuador · USD</span></div>
+  <header class="header">
+    <div class="header-inner">
+      <a class="wordmark brand" href="#inicio" aria-label="Inicio">Emily</a>
+      <nav aria-label="Navegación principal" class="main-nav">
+        <a href="#inicio">Inicio</a><a href="#categorias">Catálogos</a><a href="#catalogo" data-gender="Mujer">Mujer</a><a href="#catalogo" data-gender="Hombre">Hombre</a>
+      </nav>
+      <div class="header-actions">
+        <a href="admin.html" class="admin-access" id="adminAccess"><span class="admin-lock" aria-hidden="true"></span><span>Administración</span></a>
+        <button class="icon-button" id="searchButton" aria-label="Buscar productos"><span class="icon-search"></span></button>
+        <button class="bag-button" id="openCart" aria-label="Abrir bolsa de compra"><span class="icon-bag"></span><span class="bag-label">Mi bolsa</span><span class="bag-count" id="cartCount">0</span></button>
+      </div>
+    </div>
+  </header>
+  <main id="inicio">
+    <div id="qrNotice" class="content-width demo-note qr-notice" role="status" hidden></div>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Moda para él y para ella</span>
+        <h1>El estilo<br>es tuyo.</h1>
+        <p>Eleva cada día con prendas, calzado y accesorios que hablan de ti.</p>
+        <div class="hero-actions"><a class="btn btn-dark" href="#catalogo" data-gender="Mujer">Comprar mujer <span>↗</span></a><a class="btn btn-outline" href="#catalogo" data-gender="Hombre">Comprar hombre <span>↗</span></a></div>
+      </div>
+      <div class="hero-image"><img src="assets/hero.webp" alt="Dos modelos con ropa casual elegante y accesorios" fetchpriority="high"><span>ESTILO SIN ESFUERZO</span></div>
+    </section>
+    <section id="categorias" class="category-section content-width" aria-labelledby="category-title">
+      <div class="section-heading"><div><h2 id="category-title">Nuestros catálogos</h2><p class="catalog-subtitle">Selecciona una categoría y descubre todos sus modelos.</p></div><a href="#catalogo" class="text-link" data-category="Todos">Ver todo <span>↗</span></a></div>
+      <div class="category-grid" id="categoryCards"></div>
+    </section>
+    <section id="catalogo" class="catalog-section content-width" aria-labelledby="catalog-title">
+      <div class="catalog-breadcrumb" id="catalogBreadcrumb" hidden><a href="#categorias">← Todos los catálogos</a></div><div class="section-heading"><div><h2 id="catalog-title">Todos los modelos</h2><p class="catalog-subtitle" id="catalogDescription">Explora la colección completa o busca un modelo específico.</p></div><span id="resultCount" class="muted" aria-live="polite"></span></div>
+      <div id="cloudNote" class="demo-note" role="status" hidden></div>
+      <div id="demoNote" class="demo-note" hidden>Catálogo de demostración: imágenes, precios y existencias de ejemplo.</div>
+      <div class="catalog-tools">
+        <div class="filters" aria-label="Filtrar por público" id="genderFilters">
+          <button class="chip active" data-gender="Todos">Todos</button><button class="chip" data-gender="Mujer">Mujer</button><button class="chip" data-gender="Hombre">Hombre</button>
+        </div>
+        <div class="catalog-controls">
+          <label class="search-field"><span class="icon-search"></span><input id="search" type="search" placeholder="Buscar prendas, zapatos…" aria-label="Buscar productos"></label>
+          <select id="categorySelect" aria-label="Filtrar categoría"><option value="Todos">Categorías</option><option>Cadenas</option><option>Calzado</option><option>Camisetas</option><option>Camisas</option><option>Bisutería y accesorios</option></select>
+          <select id="stockSelect" aria-label="Filtrar por disponibilidad"><option value="Todos">Todo el stock</option><option value="Disponible">Disponibles</option><option value="Pocas">Últimas unidades</option><option value="Agotado">Agotados</option></select><select id="sort" aria-label="Ordenar productos"><option value="featured">Destacados</option><option value="priceAsc">Menor precio</option><option value="priceDesc">Mayor precio</option><option value="name">Nombre A–Z</option></select>
+        </div>
+      </div>
+      <div class="model-filter" id="modelFilters" aria-label="Tipos de modelos" hidden></div><div class="products-grid" id="products"></div><div class="load-more" id="loadMoreWrap" hidden><p class="muted small" id="shownCount"></p><button class="btn btn-outline" id="loadMore" type="button">Ver más modelos <span>+</span></button></div>
+      <div id="emptyResults" class="empty-state" hidden><h3>No encontramos productos</h3><p>Prueba otra búsqueda o elimina los filtros.</p><button id="clearFilters" class="btn btn-outline">Ver toda la colección</button></div>
+    </section>
+    <section id="pedido" class="order-section">
+      <div class="content-width order-grid">
+        <div class="order-intro">
+          <span class="eyebrow">Tu compra, a tu manera</span><h2>Solicita tu pedido.</h2><p>Elige tus favoritos y déjanos tus datos. Revisaremos disponibilidad, entrega y forma de pago contigo antes de confirmar tu compra.</p>
+          <div class="steps">
+            <div><span class="step-number">01</span><div><strong>Elige tus favoritos</strong><p>Agrega productos, tallas y cantidades.</p></div></div>
+            <div><span class="step-number">02</span><div><strong>Completa tus datos</strong><p>Indícanos cómo podemos contactarte.</p></div></div>
+            <div><span class="step-number">03</span><div><strong>Envía tu solicitud</strong><p>Recibirás atención para confirmar tu pedido.</p></div></div>
+          </div>
+          <div class="order-summary" id="orderSummary" aria-live="polite"></div>
+          <button class="text-link" id="editCart" type="button">Editar mi bolsa <span>↗</span></button>
+        </div>
+        <form id="orderForm" class="order-form">
+          <h3>Datos de tu pedido</h3><p class="muted small">Los campos marcados con * son obligatorios.</p>
+          <div class="form-grid">
+            <label>Nombre y apellido *<input name="nombre" required autocomplete="name" maxlength="100" placeholder="Tu nombre completo"></label>
+            <label>Teléfono / WhatsApp *<input name="telefono" type="tel" required autocomplete="tel" maxlength="30" placeholder="+593 99 123 4567"></label>
+            <label class="full">Correo electrónico *<input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="nombre@correo.com"></label>
+            <label>Ciudad *<input name="ciudad" required autocomplete="address-level2" maxlength="100" placeholder="Ej. Guayaquil"></label>
+            <label>Entrega *<select name="entrega" id="delivery" required><option value="" disabled selected>Selecciona</option><option>Envío a domicilio</option><option>Retiro a coordinar</option></select></label>
+            <label class="full" id="addressWrap" hidden>Sector / dirección *<input name="direccion" id="address" autocomplete="street-address" maxlength="200" placeholder="Dirección o referencia de entrega"></label>
+            <label class="full">¿Deseas algo adicional? <span class="muted">(opcional)</span><textarea name="observaciones" id="notes" rows="4" maxlength="1000" placeholder="Describe un producto que buscas, color, talla, indicaciones…"></textarea></label>
+          </div>
+          <label class="consent"><input type="checkbox" name="consentimiento" required><span>Autorizo el uso de estos datos para gestionar y responder mi solicitud de compra.</span></label>
+          <div class="price-notice"><span>Importe referencial de productos</span><strong id="formTotal">$0.00</strong></div>
+          <button type="submit" id="submitOrder" disabled class="btn btn-dark submit-button">Preparar pedido por correo <span>↗</span></button>
+          <p class="small muted" id="submissionHelp">Se abrirá tu aplicación de correo con el pedido listo para enviar. No se realiza ningún cobro en esta página.</p>
+          <p id="formStatus" class="status" role="status" aria-live="polite" hidden></p>
+        </form>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><div class="content-width footer-inner"><div><a class="wordmark brand" href="#inicio">Emily</a><p>Estilo para cada día.</p></div><div><strong>Compra</strong><a href="#categorias">Catálogos</a><a href="#catalogo" data-gender="Mujer">Mujer</a><a href="#catalogo" data-gender="Hombre">Hombre</a><a href="#pedido">Solicitar pedido</a></div><div><strong>Contacto</strong><a id="contactEmail" href="#pedido">Formulario de pedidos</a><span>Ecuador</span></div></div><div class="content-width footer-bottom"><span>© <span id="year"></span> <span class="brand">Emily</span></span><span>Precios en dólares estadounidenses.</span></div></footer>
+  <dialog id="productDialog" class="product-dialog" aria-labelledby="detailName">
+    <button class="close-button" data-close="productDialog" aria-label="Cerrar detalle">×</button>
+    <div id="productDetail"></div>
+  </dialog>
+  <dialog id="cartDialog" class="cart-dialog" aria-labelledby="cartHeading">
+    <div class="drawer-head"><div><span class="eyebrow">Tu selección</span><h2 id="cartHeading">Mi bolsa</h2></div><button class="close-button static" data-close="cartDialog" aria-label="Cerrar bolsa">×</button></div>
+    <div id="cartItems" class="cart-items"></div>
+    <div class="cart-bottom"><div class="cart-total"><span>Subtotal</span><strong id="cartTotal">$0.00</strong></div><p class="small muted">La solicitud no reserva unidades. Disponibilidad y entrega por confirmar.</p><button class="btn btn-dark" id="checkoutButton">Continuar al pedido <span>↗</span></button><button class="text-link" data-close="cartDialog">Seguir comprando</button></div>
+  </dialog>
+  <dialog id="mailDialog" class="mail-dialog" aria-labelledby="mailHeading">
+    <button class="close-button" data-close="mailDialog" aria-label="Cerrar">×</button>
+    <span class="eyebrow">Último paso</span><h2 id="mailHeading">Tu pedido está listo</h2><p>Abre tu correo y pulsa Enviar. Si no tienes una aplicación configurada, copia el mensaje y envíalo manualmente a:</p><strong id="mailDestination"></strong><textarea id="mailPreview" readonly rows="8" aria-label="Vista previa del pedido"></textarea>
+    <div class="mail-actions"><a id="mailLink" class="btn btn-dark" href="#">Abrir correo ↗</a><button id="copyOrder" class="btn btn-outline" type="button">Copiar mensaje</button></div><p class="small muted">El pedido no se ha enviado todavía; confírmalo desde tu correo.</p><p id="copyStatus" role="status"></p>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>Activa JavaScript para explorar el catálogo y preparar tu pedido.</noscript>
+</body>
+</html>

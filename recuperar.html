@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F4F6F8">
+<title>Emily · Recuperar acceso</title>
+<style>
+html.theme-loading,html.theme-loading body{background:#F4F6F8!important}
+#themeBootStatus{display:none}
+html.theme-loading body>:not(#themeBootStatus){visibility:hidden!important;pointer-events:none!important}
+html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fixed;inset:0;place-content:center;justify-items:center;gap:8px;background:#F4F6F8;color:#334155;font:14px/1.4 system-ui,Arial,sans-serif;z-index:20000;pointer-events:none}
+#themeBootStatus strong{font:600 32px Georgia,serif;letter-spacing:.10em;color:#26313D}
+</style>
+<script>
+(function(){
+  var root=document.documentElement;
+  root.classList.add("theme-loading");
+  var timer=setTimeout(finish,8500);
+  function finish(){clearTimeout(timer);root.classList.remove("theme-loading");}
+  window.EMILY_THEME_BOOT={finish:finish};
+})();
+</script>
+<link rel="stylesheet" href="inventario.css?v=emily1">
+<script src="config.js?v=emily1" defer></script><script src="cloud.js?v=emily1" defer></script><script src="theme.js?v=emily1" defer></script><script src="recuperar.js?v=emily1" defer></script>
+</head>
+<body>
+<div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
+<header class="inv-header"><div><span class="inv-brand">Emily</span><p>Administración</p></div></header>
+<main class="login-wrap">
+<div class="login-card">
+<div class="login-kicker">EMILY · RECUPERACIÓN</div>
+<h1>Recuperar acceso</h1>
+<p id="recoveryIntro">Solicita un enlace a tu correo y elige una contraseña nueva.</p>
+<form id="emailForm" method="post" action="#">
+<label for="recoveryEmail">Correo de administrador</label>
+<input id="recoveryEmail" type="email" required autocomplete="email" disabled>
+<button type="submit" class="primary" disabled>Enviar correo de recuperación</button>
+</form>
+<form id="codeForm" method="post" action="#" hidden>
+<label for="recoveryCode">Enlace de recuperación o código</label>
+<input id="recoveryCode" type="password" autocomplete="off" spellcheck="false" maxlength="4096" required disabled>
+<button type="submit" class="primary" disabled>Verificar recuperación</button>
+</form>
+<form id="passwordForm" method="post" action="#" hidden>
+<label for="newPassword">Contraseña nueva (mínimo 12 caracteres)</label>
+<input id="newPassword" type="password" minlength="12" autocomplete="new-password" required disabled>
+<label for="repeatPassword">Repite la contraseña</label>
+<input id="repeatPassword" type="password" minlength="12" autocomplete="new-password" required disabled>
+<button type="submit" class="primary" disabled>Cambiar contraseña</button>
+</form>
+<p id="recoveryStatus" role="status" class="login-status">Comprobando conexión…</p>
+<button id="restartRecovery" type="button" class="secondary" hidden>Volver a empezar</button>
+<p class="small-help">Nunca compartas el enlace de recuperación, el código ni tu contraseña.</p>
+<a id="recoveryBack" class="login-back" href="admin.html" hidden>Volver a iniciar sesión</a>
+</div>
+</main>
+</body>
+</html>
