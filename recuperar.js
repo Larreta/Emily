@@ -9,7 +9,7 @@
     if(location.protocol!=="https:"||/(^|\.)github\.io$/i.test(location.hostname))return false;
     try{
       const base=new URL(window.TIENDA.urlTiendaPublica),path=base.pathname.endsWith("/")?base.pathname:base.pathname+"/";
-      return base.protocol==="https:"&&base.origin===location.origin&&location.pathname===path+"recuperar.html";
+      return base.protocol==="https:"&&base.origin===location.origin&&[path+"recuperar",path+"recuperar.html"].includes(location.pathname);
     }catch{return false;}
   }
   const trustedLocation=local||trustedSite();

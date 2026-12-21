@@ -9,7 +9,7 @@
     try{
       const base=new URL(window.TIENDA.urlTiendaPublica);
       const path=base.pathname.endsWith("/")?base.pathname:base.pathname+"/";
-      return base.protocol==="https:"&&base.origin===location.origin&&location.pathname===path+"admin.html";
+      return base.protocol==="https:"&&base.origin===location.origin&&[path+"admin",path+"admin.html"].includes(location.pathname);
     }catch{return false;}
   }
   const canLogin=cloud.configured&&trustedSite();
