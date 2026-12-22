@@ -151,5 +151,9 @@ window.EMILY_CLOUD=(()=>{
   const managementReport=(from,to,offset)=>orderRpc("management_report",{p_from:from,p_to:to,p_offset:offset},true);
   const stockAlerts=(search,filter,category,offset)=>orderRpc("stock_alerts",{p_search:search,p_filter:filter,p_category:category,p_offset:offset},true);
   const setStockMinimum=(sku,minimum,name)=>orderRpc("set_stock_minimum",{p_sku:sku,p_minimum:minimum,p_name:name},true);
-  return {stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  const suppliersList=(search,filter,offset)=>orderRpc("suppliers_list",{p_search:search,p_filter:filter,p_offset:offset},true);
+  const supplierSave=(id,revision,data)=>orderRpc("supplier_save",{p_id:id,p_revision:revision,p_data:data},true);
+  const supplierProducts=(search,mode,supplier,offset)=>orderRpc("supplier_products",{p_search:search,p_mode:mode,p_supplier:supplier,p_offset:offset},true);
+  const supplierAssign=(sku,name,supplier,reference,revision)=>orderRpc("supplier_assign",{p_sku:sku,p_name:name,p_supplier:supplier,p_reference:reference,p_revision:revision},true);
+  return {suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();

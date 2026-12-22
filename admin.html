@@ -21,8 +21,8 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=alertas3" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=gestion2" defer></script><script src="management.js?v=gestion2" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="inventario.js?v=alertas3" defer></script><script src="admin-auth.js?v=emily2" defer></script>
-<link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3">
+<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=proveedores4" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=gestion2" defer></script><script src="management.js?v=gestion2" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="inventario.js?v=proveedores4" defer></script><script src="admin-auth.js?v=emily2" defer></script>
+<link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3"><link rel="stylesheet" href="suppliers.css?v=proveedores4">
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -42,7 +42,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </div>
 </section>
 <main id="adminMain" hidden>
-<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
 <div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
 <div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo general (≤3)</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
 <section class="stock-alert-summary" aria-label="Alertas de inventario publicado">
@@ -172,6 +172,39 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   <p class="status" id="alertStatus" role="status"></p>
   <div id="alertRows"></div>
   <div class="order-pagination"><button type="button" class="secondary" id="alertPrev">Anterior</button><span id="alertPage" class="small-help"></span><button type="button" class="secondary" id="alertNext">Siguiente</button></div>
+ </div>
+</dialog>
+<dialog id="suppliersDialog" class="admin-dialog" aria-labelledby="suppliersTitle">
+ <div class="dialog-head"><div><h2 id="suppliersTitle">Proveedores</h2><p class="small-help">Contactos y reposición · Solo administración</p></div><button type="button" id="suppliersClose" class="dialog-close" aria-label="Cerrar proveedores">×</button></div>
+ <div class="supplier-body">
+  <div class="supplier-tabs" role="group" aria-label="Secciones"><button type="button" class="primary" data-supplier-tab="directory">Directorio</button><button type="button" class="secondary" data-supplier-tab="products">Productos</button><button type="button" class="secondary" data-supplier-tab="restock">Reposición</button></div>
+  <div class="order-metrics supplier-metrics" id="supplierMetrics"></div>
+  <p class="small-help" id="supplierHelp"></p>
+  <form id="supplierFilterForm" class="supplier-filter">
+   <label>Buscar<input type="search" id="supplierSearch" placeholder="Nombre, contacto o SKU" maxlength="100"></label>
+   <label id="supplierDirectoryFilterWrap">Estado<select id="supplierDirectoryFilter"><option value="active">Activos</option><option value="all">Todos</option><option value="archived">Archivados</option></select></label>
+   <label id="supplierProductFilterWrap" hidden>Asignación<select id="supplierProductFilter"><option value="all">Todos</option><option value="unassigned">Sin proveedor activo</option></select></label>
+   <label id="supplierByWrap" hidden>Proveedor<select id="supplierBy"><option value="">Todos</option></select></label>
+   <button type="submit" class="secondary">Actualizar</button>
+  </form>
+  <div class="supplier-actions"><button type="button" id="supplierNew" class="primary">+ Nuevo proveedor</button><button type="button" id="supplierCsv" class="secondary" hidden>Descargar lista CSV</button></div>
+  <form id="supplierEdit" class="supplier-editor" hidden>
+   <h3 id="supplierEditTitle">Nuevo proveedor</h3>
+   <div class="supplier-fields">
+    <label>Nombre comercial *<input name="name" required maxlength="160" placeholder="Nombre del proveedor"></label>
+    <label>Persona de contacto<input name="contact" maxlength="120"></label>
+    <label>Teléfono / WhatsApp<input name="phone" type="tel" maxlength="60"></label>
+    <label>Correo electrónico<input name="email" type="email" maxlength="254"></label>
+    <label class="supplier-wide">Dirección o ciudad<input name="address" maxlength="240"></label>
+    <label class="supplier-wide">Observaciones<textarea name="notes" rows="3" maxlength="1000" placeholder="Condiciones, horarios, información de compra"></textarea></label>
+   </div>
+   <label class="supplier-check"><input type="checkbox" name="active" checked> Proveedor activo</label>
+   <p class="small-help">Archivar conserva las asociaciones existentes, pero impide nuevas asignaciones. Puedes reactivarlo después.</p>
+   <div class="supplier-actions"><button type="submit" class="primary" id="supplierSave">Guardar proveedor</button><button type="button" id="supplierCancel" class="secondary">Cancelar</button></div>
+  </form>
+  <p id="supplierStatus" class="status" role="status"></p>
+  <div id="supplierRows"></div>
+  <div class="order-pagination"><button type="button" class="secondary" id="supplierPrev">Anterior</button><span id="supplierPage" class="small-help"></span><button type="button" class="secondary" id="supplierNext">Siguiente</button></div>
  </div>
 </dialog>
 </body>
