@@ -9,17 +9,17 @@ window.STORE_POS=(()=>{
  const key="emily_pos_pending_v8";
  function init({cloud,hasChanges,refreshInventory}){
   const dlg=$("posDialog");if(!dlg||dlg.dataset.ready)return;dlg.dataset.ready="true";
-  let items=[],cart=[],demo=true,pending=null,busy=false,loading=false,offset=0,totalRows=0,history=[],historyGen=0,stream=null,scanGen=0,scanTimer=null;
+  let items=[],cart=[],demo=true,shift=null,pending=null,busy=false,loading=false,offset=0,totalRows=0,history=[],historyGen=0,stream=null,scanGen=0,scanTimer=null;
   const status=(t,k="")=>{$("posStatus").textContent=t;$("posStatus").className="status "+k;};
   const price=()=>cart.reduce((n,x)=>n+cents(x.unit_price)*x.qty,0)/100;
   const selected=()=>items.find(x=>x.id===$("posProduct").value);
   const options=(el,values,placeholder,chosen="")=>{el.innerHTML='<option value="">'+esc(placeholder)+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");el.value=values.includes(chosen)?chosen:values.length===1?values[0]:"";};
   const controls=()=>{const locked=busy||!!pending||loading;
    for(const el of $("posSale").querySelectorAll("input,select,button"))el.disabled=locked;
-   $("posConfirm").disabled=busy||loading||(!pending&&(demo||!cart.length||hasChanges()));
+   $("posConfirm").disabled=busy||loading||(!pending&&(demo||!shift||!cart.length||hasChanges()));
    $("posConfirm").textContent=pending?"Reintentar la misma venta":"Confirmar venta";
    $("posClose").disabled=busy;
-   $("posPhoto").disabled=locked;
+   $("posPhoto").disabled=locked;$("posGoCash").disabled=busy||!!pending;
   };
   function avail(){
    const p=selected(),s=$("posSize").value,c=$("posColor").value;
@@ -53,12 +53,12 @@ window.STORE_POS=(()=>{
   function cash(){const isCash=$("posPayment").value==="cash";$("posCashWrap").hidden=!isCash;$("posChangeWrap").hidden=!isCash;$("posChange").textContent=money(Math.max(0,(cents($("posCash").value)-cents(price()))/100));}
   async function refresh(){
    if(busy||pending||loading)return;loading=true;controls();status("Consultando el catálogo publicado…");
-   try{const state=await cloud.publicCatalog();if(!state.initialized||!Array.isArray(state.items))throw Error("Catálogo no publicado.");
+   try{const [state,drawer]=await Promise.all([cloud.publicCatalog(),cloud.cashDashboard(0)]);shift=drawer?.active?.status==="open"?drawer.active.id:null;$("posShiftStatus").textContent=shift?"Caja abierta · Turno "+shift:"Caja cerrada. Abre caja para confirmar ventas.";if(!state.initialized||!Array.isArray(state.items))throw Error("Catálogo no publicado.");
     items=state.items;demo=state.demo;loading=false;search($("posSearch").value);
     if(demo)status("Catálogo de demostración: no se permiten ventas reales.","error");
     else if(hasChanges())status("Primero publica o respalda los cambios de inventario pendientes.","error");
     else if(cart.length)status("Catálogo actualizado. Verifica los artículos y precios del carrito antes de confirmar.");
-   }catch(err){items=[];demo=true;results([]);status(err.message,"error");}
+   }catch(err){items=[];demo=true;shift=null;$("posShiftStatus").textContent="No se pudo comprobar la caja.";results([]);status(err.message,"error");}
    finally{loading=false;render();}
   }
   function stop(){scanGen++;clearTimeout(scanTimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("posVideo").srcObject=null;$("posCameraArea").hidden=true;}
@@ -88,11 +88,11 @@ window.STORE_POS=(()=>{
    if(busy||loading||hasChanges()){status("Publica o respalda los cambios pendientes primero.","error");return;}
    let body=pending;
    if(!body){
-    if(demo||!cart.length)return;
+    if(demo||!shift||!cart.length)return;
     const method=$("posPayment").value,raw=$("posCash").value,received=method==="cash"?Number(raw):null;
     if(method==="cash"&&(!raw||!Number.isFinite(received)||received<price()||Math.abs(received*100-cents(received))>0.00001)){status("Ingresa el efectivo recibido, suficiente para cubrir el total.","error");return;}
     if(!window.confirm("¿Registrar venta real por "+money(price())+"? Se descontarán las unidades del catálogo publicado. Confirma solo si el cobro y la entrega ya están acordados."))return;
-    body={p_request:crypto.randomUUID(),p_lines:cart.map(x=>({...x})),p_payment:method,p_tendered:received};
+    body={p_request:crypto.randomUUID(),p_lines:cart.map(x=>({...x})),p_payment:method,p_tendered:received,p_shift:shift};
     try{savePending(body);}catch{status("No se pudo guardar la referencia de recuperación. Habilita el almacenamiento de sesión e intenta de nuevo.","error");return;}
    }
    stop();busy=true;controls();status("Registrando la venta…");
@@ -103,7 +103,7 @@ window.STORE_POS=(()=>{
     try{await refreshInventory();status(r.status==="returned"?"Esta venta ya fue devuelta. No se duplicó.":"Venta registrada. Stock actualizado.","success");}
     catch{status("Venta registrada. Recarga la administración antes de modificar el inventario; no repitas la venta.","error");}
     loadHistory();
-   }catch(err){if(err.posRejected){forget();status(err.message+" No se registró una nueva venta. Actualiza el catálogo antes de corregirla.","error");}else status(err.message+" Reintenta la misma venta; no crees otra hasta comprobarla.","error");}
+   }catch(err){if(err.posRejected){forget();if(/caja/i.test(err.message)){shift=null;$("posShiftStatus").textContent="Actualiza el catálogo y verifica la caja.";}status(err.message+" No se registró una nueva venta. Actualiza el catálogo antes de corregirla.","error");}else status(err.message+" Reintenta la misma venta; no crees otra hasta comprobarla.","error");}
    finally{busy=false;render();}
   }
   async function loadHistory(){
@@ -114,6 +114,7 @@ window.STORE_POS=(()=>{
    }catch(e){if(g===historyGen){$("posHistory").textContent=e.message;$("posStats").textContent="";}}
   }
   $("posOpen").onclick=()=>{if(dlg.open)return;dlg.showModal();$("posSale").hidden=false;$("posReceipt").hidden=true;restore();render();if(!pending)refresh();offset=0;loadHistory();};
+  $("posGoCash").onclick=()=>{if(!busy&&!pending){dlg.close();$("cashOpen").click();}};
   $("posClose").onclick=()=>{if(!busy)dlg.close();};dlg.addEventListener("cancel",e=>{if(busy)e.preventDefault();});dlg.addEventListener("close",stop);
   $("posSearchForm").onsubmit=e=>{e.preventDefault();search($("posSearch").value);};$("posRefresh").onclick=refresh;
   $("posProduct").onchange=()=>variants();$("posSize").onchange=avail;$("posColor").onchange=avail;$("posCamera").onclick=camera;$("posStop").onclick=stop;$("posPhoto").onchange=e=>{photo(e.target.files[0]);e.target.value="";};
