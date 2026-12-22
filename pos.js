@@ -1,0 +1,136 @@
+"use strict";
+window.STORE_POS=(()=>{
+ const $=id=>document.getElementById(id),S=window.STOCK,C=window.EMILY_CATALOG;
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+ const norm=x=>String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(v)||0);
+ const cents=v=>Math.round(Number(v)*100),number=id=>"PED-"+String(id).padStart(6,"0"),date=v=>new Date(v).toLocaleString("es-EC",{timeZone:"America/Guayaquil"});
+ const methods={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
+ const key="emily_pos_pending_v8";
+ function init({cloud,hasChanges,refreshInventory}){
+  const dlg=$("posDialog");if(!dlg||dlg.dataset.ready)return;dlg.dataset.ready="true";
+  let items=[],cart=[],demo=true,pending=null,busy=false,loading=false,offset=0,totalRows=0,history=[],historyGen=0,stream=null,scanGen=0,scanTimer=null;
+  const status=(t,k="")=>{$("posStatus").textContent=t;$("posStatus").className="status "+k;};
+  const price=()=>cart.reduce((n,x)=>n+cents(x.unit_price)*x.qty,0)/100;
+  const selected=()=>items.find(x=>x.id===$("posProduct").value);
+  const options=(el,values,placeholder,chosen="")=>{el.innerHTML='<option value="">'+esc(placeholder)+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");el.value=values.includes(chosen)?chosen:values.length===1?values[0]:"";};
+  const controls=()=>{const locked=busy||!!pending||loading;
+   for(const el of $("posSale").querySelectorAll("input,select,button"))el.disabled=locked;
+   $("posConfirm").disabled=busy||loading||(!pending&&(demo||!cart.length||hasChanges()));
+   $("posConfirm").textContent=pending?"Reintentar la misma venta":"Confirmar venta";
+   $("posClose").disabled=busy;
+   $("posPhoto").disabled=locked;
+  };
+  function avail(){
+   const p=selected(),s=$("posSize").value,c=$("posColor").value;
+   $("posAvailable").textContent=p&&s&&c?"Disponible: "+S.remaining(p,cart,s,c)+" · "+money(p.precio):"Selecciona talla y color.";
+  }
+  function variants(s="",c=""){
+   const p=selected();options($("posSize"),p?S.sizes(p):[],"Elegir talla",s);options($("posColor"),p?S.colors(p):[],"Elegir color",c);avail();
+  }
+  function results(rows,id="",variant=null){
+   const el=$("posProduct");el.innerHTML='<option value="">Seleccionar producto</option>'+rows.slice(0,80).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nombre)+' · '+esc(p.id)+' · '+money(p.precio)+' · '+S.total(p)+' u.</option>').join("");
+   el.value=rows.some(p=>p.id===id)?id:rows.length===1?rows[0].id:"";
+   variants(variant?.talla||variant?.size,variant?.color);
+  }
+  function search(raw){
+   if(pending||loading)return;
+   raw=String(raw).trim();
+   if(raw&&C.isRetired(items,raw)){results([]);status("Esta etiqueta fue retirada. Busca el producto actualizado.","error");return;}
+   let variant=null,exact=null;
+   try{variant=C.variantFromCode(raw);exact=C.findCode(items,raw);
+    if(!exact&&raw){const L=window.EMILY_LOOKUP;if(L?.externalEligible(raw)){const matches=items.filter(x=>L.externalEligible(x.codigoQR||"")&&L.same(x.codigoQR,raw));if(matches.length>1)throw Error("Código ambiguo. Selecciona por SKU.");exact=matches[0];}}
+   }catch(err){results([]);status(err.message,"error");return;}
+   if(variant&&(!exact||!S.sizes(exact).includes(variant.talla||variant.size)||!S.colors(exact).includes(variant.color))){results([]);status("La variante del QR ya no existe.","error");return;}
+   if(exact){results([exact],exact.id,variant);status("Producto localizado. Verifica la variante y agrega la cantidad.","success");return;}
+   const term=norm(raw),rows=items.filter(p=>norm([p.id,p.nombre,p.categoria,p.codigoQR].join(" ")).includes(term));
+   results(rows);status(rows.length?rows.length+" productos encontrados"+(rows.length>80?" · escribe más para reducir los resultados.":"."):"No hay coincidencias en el catálogo publicado.",rows.length?"":"error");
+  }
+  function render(){
+   $("posCart").innerHTML=cart.map((x,i)=>'<div class="pos-line"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.id)+' · '+esc(x.size)+' / '+esc(x.color)+'</small><small>'+x.qty+' × '+money(x.unit_price)+'</small></div><div><strong>'+money(x.qty*x.unit_price)+'</strong><button type="button" class="secondary" data-pos-remove="'+i+'">Quitar</button></div></div>').join("")||'<p class="small-help">No hay artículos agregados.</p>';
+   $("posTotal").textContent=money(price());cash();avail();controls();
+  }
+  function cash(){const isCash=$("posPayment").value==="cash";$("posCashWrap").hidden=!isCash;$("posChangeWrap").hidden=!isCash;$("posChange").textContent=money(Math.max(0,(cents($("posCash").value)-cents(price()))/100));}
+  async function refresh(){
+   if(busy||pending||loading)return;loading=true;controls();status("Consultando el catálogo publicado…");
+   try{const state=await cloud.publicCatalog();if(!state.initialized||!Array.isArray(state.items))throw Error("Catálogo no publicado.");
+    items=state.items;demo=state.demo;loading=false;search($("posSearch").value);
+    if(demo)status("Catálogo de demostración: no se permiten ventas reales.","error");
+    else if(hasChanges())status("Primero publica o respalda los cambios de inventario pendientes.","error");
+    else if(cart.length)status("Catálogo actualizado. Verifica los artículos y precios del carrito antes de confirmar.");
+   }catch(err){items=[];demo=true;results([]);status(err.message,"error");}
+   finally{loading=false;render();}
+  }
+  function stop(){scanGen++;clearTimeout(scanTimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("posVideo").srcObject=null;$("posCameraArea").hidden=true;}
+  async function camera(){
+   if(busy||loading||pending)return;stop();const g=scanGen;
+   try{
+    if(!navigator.mediaDevices?.getUserMedia)throw Error("Cámara no disponible. Usa una foto o un lector externo.");
+    const decoder=await window.STORE_CODE_READER.create(),media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+    if(g!==scanGen||!dlg.open){media.getTracks().forEach(t=>t.stop());return;}
+    stream=media;$("posCameraArea").hidden=false;const video=$("posVideo");video.srcObject=stream;await video.play();status("Acerca la etiqueta a la cámara.");
+    const read=async()=>{if(g!==scanGen)return;try{if(video.readyState>=2){const r=await decoder.detect(video);if(g!==scanGen)return;if(r.length){const raw=r[0].rawValue;stop();$("posSearch").value=raw;search(raw);return;}}}catch{stop();status("No se pudo leer con la cámara. Prueba una foto.","error");return;}scanTimer=setTimeout(read,180);};read();
+   }catch(err){if(g===scanGen){stop();status("No se pudo abrir la cámara. Comprueba permisos o usa una foto. "+err.message,"error");}}
+  }
+  async function photo(file){stop();const g=scanGen;if(!file||pending||busy||loading)return;let url;
+   try{if(file.size>25000000)throw Error("La foto supera 25 MB.");url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();const d=await window.STORE_CODE_READER.create(),r=await d.detect(img,true);if(g!==scanGen||!dlg.open)return;if(!r.length)throw Error("No se encontró un código legible.");$("posSearch").value=r[0].rawValue;search(r[0].rawValue);}
+   catch(err){if(g===scanGen)status(err.message,"error");}finally{if(url)URL.revokeObjectURL(url);}
+  }
+  function showReceipt(r){
+   stop();
+   $("posSale").hidden=true;$("posReceipt").hidden=false;dlg.scrollTop=0;
+   $("posReceiptContent").innerHTML='<div class="pos-ticket"><h2>Emily</h2><p>Comprobante interno de venta</p><strong>'+esc(number(r.id))+'</strong><p>'+esc(date(r.created_at))+' · '+(r.status==="returned"?"DEVUELTO":"Venta en local")+'</p>'+r.lines.map(x=>'<div class="pos-ticket-line"><span>'+esc(x.name)+'<small>'+esc(x.size)+' / '+esc(x.color)+' · '+x.qty+' × '+money(x.unit_price)+'</small></span><strong>'+money(x.qty*x.unit_price)+'</strong></div>').join("")+'<div class="pos-total"><span>Total</span><strong>'+money(r.total)+'</strong></div><p>Pago: '+esc(methods[r.payment]||r.payment)+'</p>'+(r.payment==="cash"?'<p>Recibido: '+money(r.tendered)+' · Cambio: '+money(r.change)+'</p>':"")+'<p class="small-help">No es factura ni comprobante tributario. No acredita un cobro electrónico.</p></div>';
+  }
+  function savePending(body){sessionStorage.setItem(key,JSON.stringify(body));pending=body;}
+  function forget(){pending=null;try{sessionStorage.removeItem(key);}catch{}}
+  function restore(){try{const r=JSON.parse(sessionStorage.getItem(key)||"null");if(r&&r.p_request&&Array.isArray(r.p_lines)&&methods[r.p_payment]){pending=r;cart=r.p_lines;$("posPayment").value=r.p_payment;$("posCash").value=r.p_tendered??"";status("Hay una venta sin respuesta definitiva. Reintenta la misma operación para evitar duplicados.","error");}}catch{status("No se pudo leer la recuperación local.","error");}}
+  async function confirm(){
+   if(busy||loading||hasChanges()){status("Publica o respalda los cambios pendientes primero.","error");return;}
+   let body=pending;
+   if(!body){
+    if(demo||!cart.length)return;
+    const method=$("posPayment").value,raw=$("posCash").value,received=method==="cash"?Number(raw):null;
+    if(method==="cash"&&(!raw||!Number.isFinite(received)||received<price()||Math.abs(received*100-cents(received))>0.00001)){status("Ingresa el efectivo recibido, suficiente para cubrir el total.","error");return;}
+    if(!window.confirm("¿Registrar venta real por "+money(price())+"? Se descontarán las unidades del catálogo publicado. Confirma solo si el cobro y la entrega ya están acordados."))return;
+    body={p_request:crypto.randomUUID(),p_lines:cart.map(x=>({...x})),p_payment:method,p_tendered:received};
+    try{savePending(body);}catch{status("No se pudo guardar la referencia de recuperación. Habilita el almacenamiento de sesión e intenta de nuevo.","error");return;}
+   }
+   stop();busy=true;controls();status("Registrando la venta…");
+   try{
+    const r=await cloud.posRegister(body);
+    if(!r||!r.id||!Array.isArray(r.lines)||!["delivered","returned"].includes(r.status))throw Error("Respuesta no confirmada.");
+    forget();cart=[];$("posCash").value="";showReceipt(r);
+    try{await refreshInventory();status(r.status==="returned"?"Esta venta ya fue devuelta. No se duplicó.":"Venta registrada. Stock actualizado.","success");}
+    catch{status("Venta registrada. Recarga la administración antes de modificar el inventario; no repitas la venta.","error");}
+    loadHistory();
+   }catch(err){if(err.posRejected){forget();status(err.message+" No se registró una nueva venta. Actualiza el catálogo antes de corregirla.","error");}else status(err.message+" Reintenta la misma venta; no crees otra hasta comprobarla.","error");}
+   finally{busy=false;render();}
+  }
+  async function loadHistory(){
+   const g=++historyGen;try{const r=await cloud.posHistory(offset);if(g!==historyGen)return;if(!Array.isArray(r.rows)||!r.stats)throw Error("Historial no disponible.");history=r.rows;totalRows=Number(r.total)||0;
+    $("posStats").innerHTML=[["Ventas hoy",r.stats.count],["Importe hoy",money(r.stats.total)],["Efectivo",money(r.stats.cash)],["Transferencias",money(r.stats.transfer)],["Tarjeta",money(r.stats.card)],["Otros",money(r.stats.other)]].map(([a,b])=>'<div><small>'+esc(a)+'</small><strong>'+esc(b)+'</strong></div>').join("");
+    $("posHistory").innerHTML=history.map((r,i)=>'<div class="pos-line"><div><strong>'+number(r.id)+' · '+money(r.total)+'</strong><small>'+esc(date(r.created_at))+' · '+esc(methods[r.payment])+(r.status==="returned"?" · Devuelta":"")+'</small></div><button type="button" class="secondary" data-pos-receipt="'+i+'">Ver</button></div>').join("")||'<p class="small-help">Aún no hay ventas en local.</p>';
+    $("posPage").textContent=totalRows?(offset+1)+"–"+Math.min(offset+20,totalRows)+" de "+totalRows:"0 ventas";$("posPrev").disabled=offset===0;$("posNext").disabled=offset+20>=totalRows;
+   }catch(e){if(g===historyGen){$("posHistory").textContent=e.message;$("posStats").textContent="";}}
+  }
+  $("posOpen").onclick=()=>{if(dlg.open)return;dlg.showModal();$("posSale").hidden=false;$("posReceipt").hidden=true;restore();render();if(!pending)refresh();offset=0;loadHistory();};
+  $("posClose").onclick=()=>{if(!busy)dlg.close();};dlg.addEventListener("cancel",e=>{if(busy)e.preventDefault();});dlg.addEventListener("close",stop);
+  $("posSearchForm").onsubmit=e=>{e.preventDefault();search($("posSearch").value);};$("posRefresh").onclick=refresh;
+  $("posProduct").onchange=()=>variants();$("posSize").onchange=avail;$("posColor").onchange=avail;$("posCamera").onclick=camera;$("posStop").onclick=stop;$("posPhoto").onchange=e=>{photo(e.target.files[0]);e.target.value="";};
+  $("posAdd").onsubmit=e=>{e.preventDefault();if(pending||busy||loading)return;const p=selected(),s=$("posSize").value,c=$("posColor").value,q=Number($("posQty").value);
+   if(!p||!s||!c||!Number.isInteger(q)||q<1||q>S.remaining(p,cart,s,c)){status("Selecciona una combinación y cantidad disponible.","error");return;}
+   const existing=cart.find(x=>x.id===p.id&&x.size===s&&x.color===c);
+   if(existing&&(existing.name!==p.nombre||existing.unit_price!==p.precio)){status("El artículo cambió. Quita la línea y agrégala otra vez.","error");return;}
+   if(existing&&existing.qty+q>99||!existing&&cart.length>=100){status("Máximo 99 unidades por línea y 100 líneas.","error");return;}
+   if(existing)existing.qty+=q;else cart.push({id:p.id,name:p.nombre,size:s,color:c,qty:q,unit_price:p.precio});
+   $("posQty").value=1;render();status("Artículo agregado. No se descontaron existencias aún.","success");
+  };
+  $("posCart").onclick=e=>{const b=e.target.closest("[data-pos-remove]");if(!b||pending||busy)return;cart.splice(Number(b.dataset.posRemove),1);render();};
+  $("posClear").onclick=()=>{if(pending||busy)return;cart=[];$("posCash").value="";render();status("Venta vacía. No se modificaron existencias.");};
+  $("posPayment").onchange=cash;$("posCash").oninput=cash;$("posConfirm").onclick=confirm;
+  $("posHistoryReload").onclick=()=>{offset=0;loadHistory();};$("posPrev").onclick=()=>{offset=Math.max(0,offset-20);loadHistory();};$("posNext").onclick=()=>{if(offset+20<totalRows){offset+=20;loadHistory();}};
+  $("posHistory").onclick=e=>{const b=e.target.closest("[data-pos-receipt]");if(!b||busy||pending)return;const r=history[Number(b.dataset.posReceipt)];if(r)showReceipt(r);};
+  $("posPrint").onclick=()=>window.print();$("posNew").onclick=()=>{$("posReceipt").hidden=true;$("posSale").hidden=false;refresh();};
+ }
+ return {init};
+})();

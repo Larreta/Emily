@@ -21,10 +21,11 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=clientes7" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=gestion2" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="inventario.js?v=clientes7" defer></script><script src="admin-auth.js?v=emily2" defer></script>
+<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=pos8" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=gestion2" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="pos.js?v=pos8" defer></script><script src="inventario.js?v=pos8" defer></script><script src="admin-auth.js?v=emily2" defer></script>
 <link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3"><link rel="stylesheet" href="suppliers.css?v=proveedores4"><link rel="stylesheet" href="finance.css?v=compras5">
 <link rel="stylesheet" href="analytics.css?v=estadisticas6">
 <link rel="stylesheet" href="crm.css?v=clientes7">
+<link rel="stylesheet" href="pos.css?v=pos8">
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -44,7 +45,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </div>
 </section>
 <main id="adminMain" hidden>
-<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button type="button" class="secondary" id="financeOpen">Compras y gastos</button><button type="button" class="secondary" id="analyticsOpen">Estadísticas</button><button type="button" class="secondary" id="crmOpen">Clientes</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="posOpen">Punto de venta</button><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button type="button" class="secondary" id="financeOpen">Compras y gastos</button><button type="button" class="secondary" id="analyticsOpen">Estadísticas</button><button type="button" class="secondary" id="crmOpen">Clientes</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
 <div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
 <div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo general (≤3)</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
 <section class="stock-alert-summary" aria-label="Alertas de inventario publicado">
@@ -55,7 +56,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <p class="status" id="status" role="status">Agrega productos o edita las unidades, ventas y reposiciones en las fichas.</p>
 <div id="catalog-list" class="catalog-list"></div><div id="adminPagination" class="admin-pagination" hidden><span id="adminCount"></span><button class="secondary" id="adminMore" type="button">Mostrar más productos</button></div>
 <template id="empty"><p class="empty">No se encontraron modelos con esos filtros.</p></template>
-<section id="help" class="help"><h2>Cómo actualizar tu tienda</h2><ol><li>Agrega un artículo nuevo o pulsa <strong>Leer código QR</strong>.</li><li>Completa los datos, fotografía y stock. Guarda el producto.</li><li>Pulsa <strong>Publicar en tienda</strong> para aplicar los cambios.</li><li>Utiliza <strong>Descargar respaldo</strong> para guardar una copia del listado.</li></ol><p>El catálogo actualizado se carga al entrar o recargar la tienda. Los pedidos online no reservan stock. Confirma las ventas en Pedidos y ventas para descontar existencias automáticamente. Usa Venta − únicamente para ventas externas al módulo.</p></section>
+<section id="help" class="help"><h2>Cómo actualizar tu tienda</h2><ol><li>Agrega un artículo nuevo o pulsa <strong>Leer código QR</strong>.</li><li>Completa los datos, fotografía y stock. Guarda el producto.</li><li>Pulsa <strong>Publicar en tienda</strong> para aplicar los cambios.</li><li>Utiliza <strong>Descargar respaldo</strong> para guardar una copia del listado.</li></ol><p>El catálogo actualizado se carga al entrar o recargar la tienda. Los pedidos online no reservan stock. Confirma pedidos web en Pedidos y ventas y registra ventas del local en Punto de venta para descontar existencias automáticamente. Usa Ajuste − solo para corregir existencias sin registrar un cobro.</p></section>
 </main>
 <dialog id="productEditor" class="admin-dialog" aria-labelledby="editorTitle">
   <div class="dialog-head"><h2 id="editorTitle">Nuevo producto</h2><button class="dialog-close" id="closeEditor" type="button" aria-label="Cerrar">×</button></div>
@@ -84,7 +85,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
  <div class="scan-body">
  <p id="scanIntro">Escanea una etiqueta QR o de barras, o pega el código de cualquier lector. Para un producto nuevo, Emily buscará sus datos.</p>
  <p id="scanReplacement" class="replace-info" hidden></p>
- <div class="scan-settings" id="scanSettings"><label>Modo de lectura<select id="scanMode"><option value="consult">Consultar</option><option value="entry">Entrada +</option><option value="sale">Venta −</option></select></label><label id="scanQtyLabel" hidden>Unidades por lectura<input id="scanQty" type="number" min="1" max="999999" step="1" value="1"></label></div>
+ <div class="scan-settings" id="scanSettings"><label>Modo de lectura<select id="scanMode"><option value="consult">Consultar</option><option value="entry">Entrada +</option><option value="sale">Ajuste − (sin cobro)</option></select></label><label id="scanQtyLabel" hidden>Unidades por lectura<input id="scanQty" type="number" min="1" max="999999" step="1" value="1"></label></div>
  <p id="scanModeHelp" class="small-help">Consulta los datos sin modificar el stock.</p>
  <form id="scanForm" class="scan-form"><label>Código leído<input id="scanInput" autocomplete="off" maxlength="512" placeholder="Escanea aquí o escribe una referencia" required></label><button class="primary" id="scanSubmit" type="submit">Consultar</button></form>
  <div class="scan-actions"><button type="button" id="startCamera" class="secondary">Abrir cámara</button><label class="file-btn" for="qrImage">Leer foto de código</label><input type="file" id="qrImage" accept="image/*" hidden></div>
@@ -294,6 +295,30 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
    </div>
    <h3>Historial de pedidos</h3><p class="small-help">El total de compras incluye únicamente pedidos con productos confirmados, enviados o entregados, no cancelados.</p><div id="crmHistory"></div><div class="order-pagination"><button id="crmHistoryPrev" class="secondary" type="button">Anterior</button><span id="crmHistoryPage" class="small-help"></span><button id="crmHistoryNext" class="secondary" type="button">Siguiente</button></div>
   </section>
+ </div>
+</dialog>
+<dialog id="posDialog" class="admin-dialog" aria-labelledby="posTitle">
+ <div class="dialog-head"><div><h2 id="posTitle">Punto de venta</h2><p class="small-help">Ventas en local · Inventario en línea</p></div><button class="dialog-close" id="posClose" type="button" aria-label="Cerrar punto de venta">×</button></div>
+ <div class="pos-body">
+  <p class="status" id="posStatus" role="status"></p>
+  <div id="posSale">
+   <form id="posSearchForm" class="pos-search"><label>Buscar o escanear<input id="posSearch" maxlength="512" autocomplete="off" placeholder="Nombre, SKU o código QR / barras"></label><button type="submit" class="secondary">Buscar</button></form>
+   <div class="pos-actions"><button id="posCamera" type="button" class="secondary">Abrir cámara</button><label class="file-btn" for="posPhoto">Leer foto de código</label><input type="file" id="posPhoto" accept="image/*" hidden><button id="posRefresh" class="secondary" type="button">Actualizar catálogo</button></div>
+   <div id="posCameraArea" hidden><video id="posVideo" muted playsinline></video><button class="secondary" type="button" id="posStop">Detener cámara</button></div>
+   <form id="posAdd" class="pos-fields">
+    <label class="pos-wide">Producto<select id="posProduct" required></select></label>
+    <label>Talla<select id="posSize" required></select></label><label>Color<select id="posColor" required></select></label>
+    <label>Cantidad<input id="posQty" type="number" min="1" max="99" value="1" required></label><p id="posAvailable" class="small-help"></p>
+    <button type="submit" class="primary pos-wide">Agregar a la venta</button>
+   </form>
+   <section class="pos-cart"><h3>Artículos de la venta</h3><div id="posCart"></div><div class="pos-total"><span>Total (USD)</span><strong id="posTotal">$0.00</strong></div></section>
+   <div class="pos-fields"><label>Método de pago<select id="posPayment"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label><label id="posCashWrap">Efectivo recibido<input id="posCash" type="number" min="0" step=".01" inputmode="decimal" placeholder="0.00"></label></div>
+   <div id="posChangeWrap" class="pos-total"><span>Cambio</span><strong id="posChange">$0.00</strong></div>
+   <p class="small-help">Confirma después de recibir el pago y entregar los artículos. Se descuenta el stock una sola vez. No se realizan cobros electrónicos ni se emiten facturas fiscales.</p>
+   <div class="pos-actions"><button class="primary" id="posConfirm" type="button">Confirmar venta</button><button class="secondary" id="posClear" type="button">Vaciar venta</button></div>
+  </div>
+  <section id="posReceipt" hidden><div id="posReceiptContent"></div><div class="pos-actions pos-no-print"><button class="primary" id="posPrint" type="button">Imprimir comprobante</button><button class="secondary" id="posNew" type="button">Volver a la venta</button></div></section>
+  <section class="pos-history pos-no-print"><div class="pos-history-head"><h3>Ventas del local</h3><button class="secondary" id="posHistoryReload" type="button">Actualizar</button></div><div id="posStats" class="pos-stats"></div><div id="posHistory"></div><div class="order-pagination"><button type="button" id="posPrev" class="secondary">Anterior</button><span id="posPage" class="small-help"></span><button type="button" id="posNext" class="secondary">Siguiente</button></div></section>
  </div>
 </dialog>
 </body>

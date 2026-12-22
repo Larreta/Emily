@@ -32,6 +32,7 @@ window.EMILY_CLOUD=(()=>{
         otp_disabled:"La recuperación por código no está habilitada."
       };
       if(messages[code])throw Error(messages[code]);
+      if(path.includes("/rpc/emily_pos_") && code==="P0001" && typeof data.message==="string"){const err=Error(data.message);err.posRejected=true;throw err;}
       if(path.includes("_order")||path.includes("_orders")){
         if(code==="P0001"&&typeof data.message==="string")throw Error(data.message);
         if(code==="PGRST202"||res.status===404)throw Error("El módulo de pedidos aún no está activado. Ejecuta su SQL en Supabase.");
@@ -165,5 +166,7 @@ window.EMILY_CLOUD=(()=>{
   const crmList=(search,filter,offset,download=false)=>orderRpc("crm_list",{p_search:search,p_filter:filter,p_offset:offset,p_export:download},true);
   const crmHistory=(key,offset)=>orderRpc("crm_history",{p_key:key,p_offset:offset},true);
   const crmPermission=(body)=>orderRpc("crm_set_permission",body,true);
-  return {crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  const posRegister=body=>orderRpc("pos_register",body,true);
+  const posHistory=offset=>orderRpc("pos_history",{p_offset:offset},true);
+  return {posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();
