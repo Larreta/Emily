@@ -149,5 +149,7 @@ window.EMILY_CLOUD=(()=>{
   const managementSetCost=(sku,cost)=>orderRpc("management_set_cost",{p_sku:sku,p_cost:cost},true);
   const managementMovements=(search,offset,from,to)=>orderRpc("management_movements",{p_search:search,p_offset:offset,p_from:from,p_to:to},true);
   const managementReport=(from,to,offset)=>orderRpc("management_report",{p_from:from,p_to:to,p_offset:offset},true);
-  return {managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  const stockAlerts=(search,filter,category,offset)=>orderRpc("stock_alerts",{p_search:search,p_filter:filter,p_category:category,p_offset:offset},true);
+  const setStockMinimum=(sku,minimum,name)=>orderRpc("set_stock_minimum",{p_sku:sku,p_minimum:minimum,p_name:name},true);
+  return {stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();

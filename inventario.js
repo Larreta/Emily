@@ -8,7 +8,7 @@ const low=Number.isInteger(config.umbralStockBajo)?config.umbralStockBajo:3;
 let items=JSON.parse(JSON.stringify(window.PRODUCTOS)),dirty=false;
 const opened=new Set();
 const pendingText=online?"Cambios pendientes de publicar.":"Cambios pendientes de exportar.";
-let editor=null,adminLimit=50;
+let editor=null,adminLimit=50,stockAlerts=null;
 function state(n){return n===0?"out":n<=low?"low":"in";}
 function label(n){return n===0?"Agotado":n<=low?(n===1?"Última unidad":"Últimas "+n):"Stock: "+n;}
 function message(text,kind=""){ $("status").textContent=text;$("status").className="status "+kind; }
@@ -180,7 +180,7 @@ if(online){
     try{
       validate(items);
       version=await publish({items,version,demo:demoBox.checked});
-      dirty=false;message("Los cambios del catálogo se guardaron y publicaron correctamente.","success");
+      dirty=false;stockAlerts?.refresh();message("Los cambios del catálogo se guardaron y publicaron correctamente.","success");
     }catch(err){message("No se publicó: "+err.message,"error");}
     finally{publishing=false;publishButton.disabled=false;$("adminMain").inert=false;$("logoutAdmin").disabled=false;}
   });
@@ -195,10 +195,11 @@ if(online&&document.getElementById("ordersOpen")&&window.STORE_ORDERS_ADMIN){
     if(!state.initialized||!Array.isArray(state.items))throw Error("No se pudo recargar el inventario.");
     items=validate(state.items);version=state.version;dirty=false;
     $("catalogDemoOnline").checked=state.demo;refreshCategories();render();
-    message("Inventario actualizado desde el pedido confirmado.","success");
+    stockAlerts?.refresh();message("Inventario actualizado desde el pedido confirmado.","success");
    }
   });
 }
+if(online&&window.STORE_STOCK_ALERTS)stockAlerts=window.STORE_STOCK_ALERTS.init(window.EMILY_CLOUD,()=>dirty);
 if(online&&window.STORE_MANAGEMENT)window.STORE_MANAGEMENT.init(window.EMILY_CLOUD);
 return {hasChanges:()=>dirty,discardChanges:()=>{dirty=false;}};
 };
