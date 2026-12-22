@@ -162,5 +162,8 @@ window.EMILY_CLOUD=(()=>{
   const expenseVoid=(id,reason)=>orderRpc("expense_void",{p_id:id,p_reason:reason},true);
   const financeList=(type,from,to,offset)=>orderRpc("finance_list",{p_type:type,p_from:from,p_to:to,p_offset:offset},true);
   const analytics=(from,to,group)=>orderRpc("analytics",{p_from:from,p_to:to,p_group:group},true);
-  return {analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  const crmList=(search,filter,offset,download=false)=>orderRpc("crm_list",{p_search:search,p_filter:filter,p_offset:offset,p_export:download},true);
+  const crmHistory=(key,offset)=>orderRpc("crm_history",{p_key:key,p_offset:offset},true);
+  const crmPermission=(body)=>orderRpc("crm_set_permission",body,true);
+  return {crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();

@@ -21,9 +21,10 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=estadisticas6" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=gestion2" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="inventario.js?v=estadisticas6" defer></script><script src="admin-auth.js?v=emily2" defer></script>
+<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=clientes7" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=gestion2" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="inventario.js?v=clientes7" defer></script><script src="admin-auth.js?v=emily2" defer></script>
 <link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3"><link rel="stylesheet" href="suppliers.css?v=proveedores4"><link rel="stylesheet" href="finance.css?v=compras5">
 <link rel="stylesheet" href="analytics.css?v=estadisticas6">
+<link rel="stylesheet" href="crm.css?v=clientes7">
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -43,7 +44,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </div>
 </section>
 <main id="adminMain" hidden>
-<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button type="button" class="secondary" id="financeOpen">Compras y gastos</button><button type="button" class="secondary" id="analyticsOpen">Estadísticas</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button type="button" class="secondary" id="financeOpen">Compras y gastos</button><button type="button" class="secondary" id="analyticsOpen">Estadísticas</button><button type="button" class="secondary" id="crmOpen">Clientes</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
 <div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
 <div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo general (≤3)</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
 <section class="stock-alert-summary" aria-label="Alertas de inventario publicado">
@@ -270,6 +271,29 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
    <section class="analytics-section"><h3>Rentabilidad por categoría</h3><p class="small-help" id="analyticsCategoryHelp"></p><div id="analyticsCategories"></div></section>
    <section class="analytics-section"><h3>Productos con menor salida</h3><p class="small-help" id="analyticsSlowHelp"></p><div id="analyticsSlow"></div></section>
   </div>
+ </div>
+</dialog>
+
+<dialog id="crmDialog" class="admin-dialog" aria-labelledby="crmTitle">
+ <div class="dialog-head"><div><h2 id="crmTitle">Clientes</h2><p class="small-help">Cartera e historial · Solo administración</p></div><button class="dialog-close" id="crmClose" type="button" aria-label="Cerrar clientes">×</button></div>
+ <div class="crm-body">
+  <p class="status" id="crmStatus" role="status"></p>
+  <section id="crmDirectory">
+   <div class="order-metrics crm-metrics" id="crmMetrics"></div>
+   <p class="small-help">Los contactos se obtienen de solicitudes reales no canceladas y se conservan si ya tienen permisos registrados. Para identificar un mismo cliente coinciden correo y teléfono; si cambian, se muestra una ficha separada. No se usan pedidos de demostración.</p>
+   <form id="crmFilter" class="crm-filter"><label>Buscar cliente<input type="search" id="crmSearch" maxlength="120" placeholder="Nombre, teléfono, correo o ciudad"></label><label>Filtro<select id="crmKind"><option value="all">Todos</option><option value="frequent">Frecuentes (2+ compras)</option><option value="buyers">Con compras</option><option value="no_purchase">Sin compras confirmadas</option><option value="whatsapp">Permiso WhatsApp</option><option value="email">Permiso correo</option><option value="blocked">No contactar en algún canal</option></select></label><button class="primary" type="submit">Buscar</button></form>
+   <button class="secondary" id="crmExport" type="button" disabled>Descargar clientes filtrados (CSV)</button>
+   <p class="small-help">La descarga es privada; incluye estados de permiso de contacto. No es una lista autorizada para promociones. Hasta 1000 fichas por descarga.</p>
+   <div id="crmRows"></div><div class="order-pagination"><button class="secondary" id="crmPrev" type="button">Anterior</button><span id="crmPage" class="small-help"></span><button class="secondary" id="crmNext" type="button">Siguiente</button></div>
+  </section>
+  <section id="crmDetail" hidden>
+   <button class="secondary" type="button" id="crmBack">← Volver a clientes</button>
+   <div id="crmProfile"></div>
+   <div class="crm-permissions"><h3>Permisos para promociones</h3><p class="small-help">Autorizar un pedido no autoriza publicidad. Registra un permiso solo si el cliente lo otorgó expresamente para ese canal; si lo retira, elige No contactar. No se enviarán mensajes desde aquí.</p><div id="crmPermissionRows"></div>
+    <form id="crmPermissionForm" class="crm-editor" hidden><h3 id="crmPermissionTitle"></h3><label>Estado<select id="crmPermissionState"><option value="unknown">Sin autorización registrada</option><option value="allowed">Autorizado</option><option value="blocked">No contactar</option></select></label><label>Fecha del permiso o cambio<input type="date" id="crmPermissionDate" required></label><label>Origen y constancia<input id="crmPermissionSource" maxlength="300" required placeholder="Dónde y cómo se obtuvo o retiró el permiso"></label><label class="crm-check" id="crmConfirmWrap" hidden><input type="checkbox" id="crmPermissionConfirm"> Confirmo que el cliente autorizó expresamente las promociones en este canal.</label><div class="crm-actions"><button type="submit" class="primary">Guardar permiso</button><button type="button" id="crmPermissionCancel" class="secondary">Cancelar</button></div></form>
+   </div>
+   <h3>Historial de pedidos</h3><p class="small-help">El total de compras incluye únicamente pedidos con productos confirmados, enviados o entregados, no cancelados.</p><div id="crmHistory"></div><div class="order-pagination"><button id="crmHistoryPrev" class="secondary" type="button">Anterior</button><span id="crmHistoryPage" class="small-help"></span><button id="crmHistoryNext" class="secondary" type="button">Siguiente</button></div>
+  </section>
  </div>
 </dialog>
 </body>
