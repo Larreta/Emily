@@ -1,0 +1,28 @@
+#financeDialog{width:min(920px,calc(100vw - 24px))}
+.finance-body{display:grid;gap:12px;padding:20px}
+.finance-body [hidden]{display:none!important}
+.finance-tabs,.finance-actions,.finance-result-page{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.finance-tabs button{flex:1 1 100px}
+.finance-filter,.finance-search{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.finance-search{grid-template-columns:1fr auto}
+.finance-body label{display:grid;gap:5px;font-size:.9rem}
+.finance-body input:not([type=checkbox]),.finance-body select{width:100%;min-width:0;box-sizing:border-box;padding:10px;min-height:44px;border:1px solid var(--theme-border,#aaa);border-radius:6px;background:var(--theme-surface,#fff);color:var(--theme-on-surface,#222);font:inherit}
+.finance-editor,.finance-record{display:grid;gap:10px;padding:14px;border:1px solid var(--theme-border,#ddd);border-radius:9px;overflow-wrap:anywhere}
+.finance-editor{border-top:3px solid var(--theme-primary,#781d48)}
+.finance-editor h3,.finance-record h3{font:inherit;font-weight:700;margin:0}
+.finance-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.finance-wide{grid-column:1/-1}
+.finance-body .finance-check{display:flex;gap:8px;align-items:center}
+.finance-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--theme-border,#ddd)}
+.finance-line>div{min-width:0;overflow-wrap:anywhere;flex:1}
+.finance-line small,.finance-record small{display:block;color:var(--theme-muted-surface,#666)}
+.finance-line button{flex:none}
+.finance-total{display:flex;justify-content:space-between;gap:8px;padding:12px;background:#eee2e8;color:#57253d;border-radius:6px}
+.finance-record{margin:8px 0}
+.finance-record header{display:flex;align-items:start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.finance-record p{margin:0}
+.finance-record details{min-width:0}
+.finance-record ul{padding-left:18px;margin:6px 0}
+.finance-tag{font-size:.8rem;padding:5px 8px;border-radius:6px;background:#e5f4e9;color:#24633d;font-weight:700}
+.finance-tag.void{background:#f7e7e7;color:#9a3333}
+@media(max-width:650px){.finance-body{padding:12px}.finance-fields{grid-template-columns:1fr}.finance-filter{grid-template-columns:1fr 1fr}.finance-filter button{grid-column:1/-1}.finance-actions button{flex:1 1 130px}.finance-result-page button{font-size:.8rem}.finance-total{font-size:.95rem}}

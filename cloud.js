@@ -155,5 +155,11 @@ window.EMILY_CLOUD=(()=>{
   const supplierSave=(id,revision,data)=>orderRpc("supplier_save",{p_id:id,p_revision:revision,p_data:data},true);
   const supplierProducts=(search,mode,supplier,offset)=>orderRpc("supplier_products",{p_search:search,p_mode:mode,p_supplier:supplier,p_offset:offset},true);
   const supplierAssign=(sku,name,supplier,reference,revision)=>orderRpc("supplier_assign",{p_sku:sku,p_name:name,p_supplier:supplier,p_reference:reference,p_revision:revision},true);
-  return {suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  const receiptCatalog=(search,offset)=>orderRpc("receipt_catalog",{p_search:search,p_offset:offset},true);
+  const receivePurchase=body=>orderRpc("receive_purchase",body,true);
+  const voidPurchase=(id,reason)=>orderRpc("void_purchase",{p_id:id,p_reason:reason},true);
+  const expenseSave=body=>orderRpc("expense_save",body,true);
+  const expenseVoid=(id,reason)=>orderRpc("expense_void",{p_id:id,p_reason:reason},true);
+  const financeList=(type,from,to,offset)=>orderRpc("finance_list",{p_type:type,p_from:from,p_to:to,p_offset:offset},true);
+  return {receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();

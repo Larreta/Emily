@@ -21,8 +21,8 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=proveedores4" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=gestion2" defer></script><script src="management.js?v=gestion2" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="inventario.js?v=proveedores4" defer></script><script src="admin-auth.js?v=emily2" defer></script>
-<link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3"><link rel="stylesheet" href="suppliers.css?v=proveedores4">
+<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=compras5" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=gestion2" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="inventario.js?v=compras5" defer></script><script src="admin-auth.js?v=emily2" defer></script>
+<link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3"><link rel="stylesheet" href="suppliers.css?v=proveedores4"><link rel="stylesheet" href="finance.css?v=compras5">
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -42,7 +42,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </div>
 </section>
 <main id="adminMain" hidden>
-<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button type="button" class="secondary" id="financeOpen">Compras y gastos</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
 <div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
 <div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo general (≤3)</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
 <section class="stock-alert-summary" aria-label="Alertas de inventario publicado">
@@ -205,6 +205,52 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   <p id="supplierStatus" class="status" role="status"></p>
   <div id="supplierRows"></div>
   <div class="order-pagination"><button type="button" class="secondary" id="supplierPrev">Anterior</button><span id="supplierPage" class="small-help"></span><button type="button" class="secondary" id="supplierNext">Siguiente</button></div>
+ </div>
+</dialog>
+<dialog id="financeDialog" class="admin-dialog" aria-labelledby="financeTitle">
+ <div class="dialog-head"><div><h2 id="financeTitle">Compras y gastos</h2><p class="small-help">Registro interno · Solo administración</p></div><button class="dialog-close" id="financeClose" type="button" aria-label="Cerrar compras y gastos">×</button></div>
+ <div class="finance-body">
+  <div class="finance-tabs" role="group" aria-label="Secciones"><button class="primary" type="button" data-finance-tab="purchases">Compras</button><button class="secondary" type="button" data-finance-tab="expenses">Gastos</button><button class="secondary" type="button" data-finance-tab="summary">Resumen</button></div>
+  <form id="financeFilter" class="finance-filter"><label>Desde<input id="financeFrom" type="date" required></label><label>Hasta<input id="financeTo" type="date" required></label><button class="secondary" type="submit">Actualizar</button></form>
+  <div class="order-metrics" id="financeMetrics"></div><p class="small-help" id="financeHelp"></p>
+  <div class="finance-actions"><button class="primary" type="button" id="financeNewPurchase">+ Recibir compra</button><button class="primary" type="button" id="financeNewExpense" hidden>+ Registrar gasto</button></div>
+  <section id="financePurchaseForm" class="finance-editor" hidden aria-labelledby="receiptHeading">
+   <h3 id="receiptHeading">Recepción de mercadería</h3>
+   <p class="small-help">Agrega artículos ya existentes en el catálogo. Registra solo mercadería efectivamente recibida; no se realiza ningún pago.</p>
+   <div class="finance-fields">
+    <label>Fecha de recepción<input type="date" id="receiptDate" required></label>
+    <label>Proveedor<select id="receiptSupplier"><option value="">Sin proveedor registrado</option></select></label>
+    <label>Referencia de factura/recepción<input id="receiptReference" maxlength="120" placeholder="Opcional · única por proveedor"></label>
+    <label>Observaciones<input id="receiptNotes" maxlength="500" placeholder="Opcional"></label>
+   </div>
+   <form id="receiptSearchForm" class="finance-search"><label>Buscar producto<input type="search" id="receiptSearch" maxlength="100" placeholder="SKU o nombre"></label><button type="submit" class="secondary">Buscar</button></form>
+   <div class="finance-result-page"><span class="small-help" id="receiptResults"></span><button class="secondary" type="button" id="receiptPrev">Anterior</button><button class="secondary" type="button" id="receiptNext">Siguiente</button></div>
+   <form id="receiptAddForm" class="finance-fields">
+    <label>Producto<select id="receiptProduct" required><option value="">Seleccionar</option></select></label>
+    <label>Stock de talla/color<select id="receiptPool" required><option value="">Seleccionar producto</option></select></label>
+    <label>Cantidad recibida<input id="receiptQty" type="number" inputmode="numeric" min="1" max="999999" step="1" value="1" required></label>
+    <label>Costo unitario (USD)<input id="receiptCost" type="number" inputmode="decimal" min="0" max="999999999.99" step=".01" required placeholder="0,00"></label>
+    <button type="submit" class="secondary">Añadir artículo</button>
+   </form>
+   <div id="receiptLines"></div>
+   <div class="finance-total"><span>Total de la recepción</span><strong id="receiptTotal">$0.00</strong></div>
+   <label class="finance-check"><input type="checkbox" id="receiptUpdateCost" checked> Actualizar costo promedio del producto</label>
+   <p class="small-help">Combina el costo anterior conocido y el de las unidades recibidas. Si ya hay stock con costo desconocido, conserva el costo vacío para no inventar su valoración. No cambia ventas pasadas ni precios de venta.</p>
+   <div class="finance-actions"><button class="primary" type="button" id="receiptConfirm">Confirmar recepción</button><button class="secondary" type="button" id="receiptCancel">Cancelar</button></div>
+  </section>
+  <form id="financeExpenseForm" class="finance-editor" hidden>
+   <h3>Registrar gasto</h3><p class="small-help">Solo gastos operativos: no repitas el importe de compras de mercadería.</p>
+   <div class="finance-fields">
+    <label>Fecha<input type="date" id="expenseDate" required></label>
+    <label>Categoría<select id="expenseCategory"><option value="alquiler">Alquiler</option><option value="servicios">Servicios</option><option value="transporte">Transporte</option><option value="publicidad">Publicidad</option><option value="personal">Personal</option><option value="empaques">Empaques</option><option value="otros">Otros</option></select></label>
+    <label>Importe (USD)<input id="expenseAmount" type="number" inputmode="decimal" min=".01" max="999999999.99" step=".01" required></label>
+    <label>Referencia<input id="expenseReference" maxlength="120" placeholder="Opcional"></label>
+    <label class="finance-wide">Descripción<input id="expenseDescription" maxlength="300" required placeholder="Concepto del gasto"></label>
+   </div>
+   <div class="finance-actions"><button class="primary" type="submit">Guardar gasto</button><button class="secondary" type="button" id="expenseCancel">Cancelar</button></div>
+  </form>
+  <form id="financeVoidForm" class="finance-editor" hidden><h3 id="financeVoidTitle">Anular registro</h3><label>Motivo de la anulación<input id="financeVoidReason" maxlength="300" required></label><p class="small-help" id="financeVoidHelp"></p><div class="finance-actions"><button class="primary" type="submit">Confirmar anulación</button><button type="button" class="secondary" id="financeVoidCancel">Cancelar</button></div></form>
+  <p class="status" id="financeStatus" role="status"></p><div id="financeRows"></div><div id="financePagination" class="order-pagination"><button type="button" class="secondary" id="financePrev">Anterior</button><span id="financePage" class="small-help"></span><button type="button" class="secondary" id="financeNext">Siguiente</button></div>
  </div>
 </dialog>
 </body>

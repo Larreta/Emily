@@ -185,20 +185,18 @@ if(online){
     finally{publishing=false;publishButton.disabled=false;$("adminMain").inert=false;$("logoutAdmin").disabled=false;}
   });
 }
+const refreshPublishedInventory=async()=>{
+ if(dirty)throw Error("Hay cambios pendientes.");
+ const state=await window.EMILY_CLOUD.publicCatalog();
+ if(!state.initialized||!Array.isArray(state.items))throw Error("No se pudo recargar el inventario.");
+ items=validate(state.items);version=state.version;dirty=false;
+ $("catalogDemoOnline").checked=state.demo;refreshCategories();render();
+ stockAlerts?.refresh();message("Inventario publicado actualizado.","success");
+};
 if(online&&document.getElementById("ordersOpen")&&window.STORE_ORDERS_ADMIN){
-  window.STORE_ORDERS_ADMIN.init({
-   cloud:window.EMILY_CLOUD,
-   hasChanges:()=>dirty,
-   refreshInventory:async()=>{
-    if(dirty)throw Error("Hay cambios pendientes.");
-    const state=await window.EMILY_CLOUD.publicCatalog();
-    if(!state.initialized||!Array.isArray(state.items))throw Error("No se pudo recargar el inventario.");
-    items=validate(state.items);version=state.version;dirty=false;
-    $("catalogDemoOnline").checked=state.demo;refreshCategories();render();
-    stockAlerts?.refresh();message("Inventario actualizado desde el pedido confirmado.","success");
-   }
-  });
+ window.STORE_ORDERS_ADMIN.init({cloud:window.EMILY_CLOUD,hasChanges:()=>dirty,refreshInventory:refreshPublishedInventory});
 }
+if(online&&window.STORE_FINANCE)window.STORE_FINANCE.init(window.EMILY_CLOUD,()=>dirty,refreshPublishedInventory);
 if(online&&window.STORE_STOCK_ALERTS)stockAlerts=window.STORE_STOCK_ALERTS.init(window.EMILY_CLOUD,()=>dirty);
 if(online&&window.STORE_SUPPLIERS)window.STORE_SUPPLIERS.init(window.EMILY_CLOUD);
 if(online&&window.STORE_MANAGEMENT)window.STORE_MANAGEMENT.init(window.EMILY_CLOUD);
