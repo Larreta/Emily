@@ -185,6 +185,20 @@ if(online){
     finally{publishing=false;publishButton.disabled=false;$("adminMain").inert=false;$("logoutAdmin").disabled=false;}
   });
 }
+if(online&&document.getElementById("ordersOpen")&&window.STORE_ORDERS_ADMIN){
+  window.STORE_ORDERS_ADMIN.init({
+   cloud:window.EMILY_CLOUD,
+   hasChanges:()=>dirty,
+   refreshInventory:async()=>{
+    if(dirty)throw Error("Hay cambios pendientes.");
+    const state=await window.EMILY_CLOUD.publicCatalog();
+    if(!state.initialized||!Array.isArray(state.items))throw Error("No se pudo recargar el inventario.");
+    items=validate(state.items);version=state.version;dirty=false;
+    $("catalogDemoOnline").checked=state.demo;refreshCategories();render();
+    message("Inventario actualizado desde el pedido confirmado.","success");
+   }
+  });
+}
 return {hasChanges:()=>dirty,discardChanges:()=>{dirty=false;}};
 };
 if(document.body.dataset.mode!=="online")window.EMILY_INIT_INVENTORY();

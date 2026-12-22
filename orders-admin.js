@@ -1,0 +1,85 @@
+"use strict";
+window.STORE_ORDERS_ADMIN=(()=>{
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[x]);
+ const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(v)||0);
+ const number=id=>"PED-"+String(id).padStart(6,"0");
+ const date=v=>{try{return new Intl.DateTimeFormat("es-EC",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Guayaquil"}).format(new Date(v));}catch{return "";}};
+ const labels={pending:"Pendiente",confirmed:"Confirmado",shipped:"Enviado",delivered:"Entregado",cancelled:"Cancelado"};
+ function init({cloud,hasChanges,refreshInventory}){
+  const dialog=$("ordersDialog"), list=$("ordersList");
+  if(!dialog||!cloud||dialog.dataset.ready)return;
+  dialog.dataset.ready="true";
+  let offset=0,total=0,generation=0,busy=false,rows=[];
+  const status=(s,kind="")=>{$("ordersStatus").textContent=s;$("ordersStatus").className="status "+kind;};
+  const buttons=(o)=>{
+   const button=(a,t,kind="secondary")=>'<button type="button" class="'+kind+'" data-order-action="'+a+'" data-order-id="'+esc(o.id)+'">'+t+'</button>';
+   if(o.status==="pending")return (o.demo||!o.lines.length?"":button("confirm","Confirmar venta","primary"))+button("cancel",o.lines.length?"Cancelar solicitud":"Cerrar consulta");
+   if(o.status==="confirmed")return (o.customer.delivery==="Envío a domicilio"?button("ship","Marcar enviado"):"")+button("deliver","Marcar entregado");
+   if(o.status==="shipped")return button("deliver","Marcar entregado");
+   return "";
+  };
+  function render(orders){
+   const expanded=new Set([...list.querySelectorAll("details[open]")].map(x=>x.dataset.id));
+   rows=orders;
+   list.innerHTML=orders.map(o=>{
+    const c=o.customer||{};
+    const articles=o.lines.map(x=>'<li><div><strong>'+esc(x.name)+'</strong><span>'+esc(x.id)+' · '+esc(x.size)+' / '+esc(x.color)+'</span></div><div>'+esc(x.qty)+' × '+money(x.unit_price)+'<strong>'+money(Number(x.unit_price)*Number(x.qty))+'</strong></div></li>').join("");
+    const description=o.demo?"Prueba de demostración · no permite confirmar ventas.":!o.lines.length?"Consulta sin artículos: responde al cliente y cierra la consulta.":o.status==="pending"?"Aún no reserva unidades. Confirma solo después de acordar la venta con el cliente.":o.status==="cancelled"?"Solicitud cancelada sin descontar existencias.":"Existencias descontadas al confirmar.";
+    return '<details class="order-card" data-id="'+esc(o.id)+'" '+(expanded.has(String(o.id))?"open":"")+'><summary><div><strong>'+number(o.id)+'</strong><span>'+esc(c.name)+' · '+esc(date(o.created_at))+'</span></div><div class="order-card-right"><strong>'+money(o.total)+'</strong><span class="order-pill order-'+esc(o.status)+'">'+esc(labels[o.status])+(o.demo?' · Prueba':'')+'</span></div></summary><div class="order-detail"><dl class="order-contact"><div><dt>Teléfono</dt><dd>'+esc(c.phone)+'</dd></div><div><dt>Correo</dt><dd><a href="mailto:'+esc(encodeURIComponent(c.email||"").replace(/%40/g,"@"))+'">'+esc(c.email)+'</a></dd></div><div><dt>Ciudad</dt><dd>'+esc(c.city)+'</dd></div><div><dt>Entrega</dt><dd>'+esc(c.delivery)+'</dd></div>'+(c.address?'<div class="order-wide"><dt>Dirección</dt><dd>'+esc(c.address)+'</dd></div>':"")+(c.notes?'<div class="order-wide"><dt>Observaciones</dt><dd>'+esc(c.notes)+'</dd></div>':"")+'</dl><ul class="order-lines">'+articles+'</ul><p class="small-help">'+esc(description)+'</p><div class="order-buttons">'+buttons(o)+'</div></div></details>';
+   }).join("")||'<p class="empty">No hay pedidos en este filtro.</p>';
+  }
+  async function load({keepStatus=false}={}){
+   const g=++generation;
+   if(!keepStatus)status("Cargando pedidos…");
+   $("ordersReload").disabled=true;
+   try{
+    const data=await cloud.listOrders($("ordersFilter").value,offset,$("ordersSearch").value.trim());
+    if(g!==generation)return;
+    if(!data||!Array.isArray(data.orders)||!data.stats)throw Error("No se pudo leer el panel de pedidos.");
+    total=Number(data.total)||0;render(data.orders);
+    $("ordersPending").textContent=data.stats.pending;
+    $("ordersTodayCount").textContent=data.stats.today_count;
+    $("ordersTodaySales").textContent=money(data.stats.today_sales);
+    $("ordersDemo").textContent=data.stats.demo_pending;
+    $("ordersPage").textContent=total?(offset+1)+"–"+Math.min(offset+30,total)+" de "+total+" pedidos":"0 pedidos";
+    $("ordersPrev").disabled=offset===0;$("ordersNext").disabled=offset+30>=total;
+    if(!keepStatus)status("Pedidos actualizados.");
+   }catch(err){if(g===generation){list.textContent="";status(err.message,"error");}}
+   finally{if(g===generation)$("ordersReload").disabled=false;}
+  }
+  $("ordersOpen").addEventListener("click",()=>{if(!dialog.open)dialog.showModal();offset=0;load();});
+  $("ordersClose").addEventListener("click",()=>{if(!busy)dialog.close();});
+  dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
+  $("ordersReload").addEventListener("click",()=>load());
+  $("ordersFilter").addEventListener("change",()=>{offset=0;load();});
+  $("ordersSearchForm").addEventListener("submit",e=>{e.preventDefault();offset=0;load();});
+  $("ordersPrev").addEventListener("click",()=>{if(offset>0){offset=Math.max(0,offset-30);load();}});
+  $("ordersNext").addEventListener("click",()=>{if(offset+30<total){offset+=30;load();}});
+  list.addEventListener("click",async e=>{
+   const btn=e.target.closest("[data-order-action]");
+   if(!btn||busy)return;
+   const o=rows.find(x=>String(x.id)===btn.dataset.orderId),action=btn.dataset.orderAction;
+   if(!o)return;
+   if(action==="confirm"&&hasChanges()){status("Primero publica o respalda los cambios pendientes del inventario. No se modificó el pedido.","error");return;}
+   const prompt={confirm:"¿Confirmar la venta "+number(o.id)+" por "+money(o.total)+"? Se descontarán las unidades del inventario publicado. Confirma solo una venta acordada y NO vuelvas a usar Venta − para este pedido.",cancel:"¿Cancelar esta solicitud sin descontar existencias?",ship:"¿Marcar el pedido como enviado?",deliver:"¿Marcar el pedido como entregado?"}[action];
+   if(!prompt||!window.confirm(prompt))return;
+   busy=true;
+   const controls=[...dialog.querySelectorAll("button,input,select")].map(el=>[el,el.disabled]);controls.forEach(([el])=>el.disabled=true);
+   status("Guardando operación…");
+   try{
+    const result=await cloud.changeOrder(o.id,action);
+    if(!result||result.status!==({confirm:"confirmed",cancel:"cancelled",ship:"shipped",deliver:"delivered"})[action])throw Error("No se pudo verificar la operación. Actualiza la lista antes de repetirla.");
+    if(action==="confirm"){
+     try{await refreshInventory();status("Venta confirmada y stock actualizado. "+number(o.id),"success");}
+     catch{status("Venta confirmada. Recarga el panel antes de editar existencias; no repitas la venta.","error");}
+    }else status("Pedido actualizado: "+labels[result.status]+".","success");
+   }catch(err){status(err.message+" Actualiza la lista antes de repetir una operación.","error");}
+   finally{
+    busy=false;controls.forEach(([el,wasDisabled])=>el.disabled=wasDisabled);
+    await load({keepStatus:true});
+   }
+  });
+ }
+ return {init};
+})();

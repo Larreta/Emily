@@ -21,7 +21,8 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=emily1" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="inventario.js?v=emily1" defer></script><script src="admin-auth.js?v=emily2" defer></script>
+<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=pedidos1" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=pedidos1" defer></script><script src="inventario.js?v=pedidos1" defer></script><script src="admin-auth.js?v=emily2" defer></script>
+<link rel="stylesheet" href="orders.css?v=pedidos1">
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -41,14 +42,14 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </div>
 </section>
 <main id="adminMain" hidden>
-<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
 <div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
 <div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
 <div class="toolbar"><label>Buscar modelo<input type="search" id="query" placeholder="Nombre, referencia o código QR"></label><label>Categoría<select id="category"><option value="">Todas</option></select></label><label>Disponibilidad<select id="availability"><option value="">Todos</option><option value="in">Disponible</option><option value="low">Stock bajo</option><option value="out">Agotado</option></select></label><div class="import-wrap"><label class="import-btn" for="importFile">Importar catálogo actualizado</label><input id="importFile" type="file" accept=".js,.json" hidden></div></div>
 <p class="status" id="status" role="status">Agrega productos o edita las unidades, ventas y reposiciones en las fichas.</p>
 <div id="catalog-list" class="catalog-list"></div><div id="adminPagination" class="admin-pagination" hidden><span id="adminCount"></span><button class="secondary" id="adminMore" type="button">Mostrar más productos</button></div>
 <template id="empty"><p class="empty">No se encontraron modelos con esos filtros.</p></template>
-<section id="help" class="help"><h2>Cómo actualizar tu tienda</h2><ol><li>Agrega un artículo nuevo o pulsa <strong>Leer código QR</strong>.</li><li>Completa los datos, fotografía y stock. Guarda el producto.</li><li>Pulsa <strong>Publicar en tienda</strong> para aplicar los cambios.</li><li>Utiliza <strong>Descargar respaldo</strong> para guardar una copia del listado.</li></ol><p>El catálogo actualizado se carga al entrar o recargar la tienda. Los pedidos por correo no reservan ni descuentan unidades reales: registra las ventas confirmadas desde este panel.</p></section>
+<section id="help" class="help"><h2>Cómo actualizar tu tienda</h2><ol><li>Agrega un artículo nuevo o pulsa <strong>Leer código QR</strong>.</li><li>Completa los datos, fotografía y stock. Guarda el producto.</li><li>Pulsa <strong>Publicar en tienda</strong> para aplicar los cambios.</li><li>Utiliza <strong>Descargar respaldo</strong> para guardar una copia del listado.</li></ol><p>El catálogo actualizado se carga al entrar o recargar la tienda. Los pedidos online no reservan stock. Confirma las ventas en Pedidos y ventas para descontar existencias automáticamente. Usa Venta − únicamente para ventas externas al módulo.</p></section>
 </main>
 <dialog id="productEditor" class="admin-dialog" aria-labelledby="editorTitle">
   <div class="dialog-head"><h2 id="editorTitle">Nuevo producto</h2><button class="dialog-close" id="closeEditor" type="button" aria-label="Cerrar">×</button></div>
@@ -123,5 +124,17 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
     <div class="dialog-actions"><button type="button" class="secondary" id="themeCancel">Cerrar</button><button type="submit" class="primary" id="themeSave">Publicar apariencia</button></div>
   </form>
 </dialog>
+<dialog id="ordersDialog" class="admin-dialog" aria-labelledby="ordersTitle">
+ <div class="dialog-head"><div><h2 id="ordersTitle">Pedidos y ventas</h2><p class="small-help">Pedidos recibidos desde tu tienda</p></div><button type="button" class="dialog-close" id="ordersClose" aria-label="Cerrar pedidos">×</button></div>
+ <div class="order-body">
+  <div class="order-metrics" aria-live="polite"><div><span>Pendientes reales</span><strong id="ordersPending">—</strong></div><div><span>Ventas confirmadas hoy</span><strong id="ordersTodayCount">—</strong></div><div><span>Importe de productos hoy</span><strong id="ordersTodaySales">—</strong></div><div><span>Solicitudes de prueba</span><strong id="ordersDemo">—</strong></div></div>
+  <p class="small-help">Las cifras incluyen solo pedidos de este módulo. No incluyen envíos ni cobros automáticos. Confirma únicamente ventas acordadas.</p>
+  <div class="order-tools"><form id="ordersSearchForm"><label>Buscar pedido o cliente<input id="ordersSearch" type="search" maxlength="100" placeholder="Número, nombre, correo o teléfono"></label><button type="submit" class="secondary">Buscar</button></form><label>Estado<select id="ordersFilter"><option value="all">Todos</option><option value="pending">Pendientes</option><option value="confirmed">Confirmados</option><option value="shipped">Enviados</option><option value="delivered">Entregados</option><option value="cancelled">Cancelados</option></select></label><button id="ordersReload" type="button" class="secondary">Actualizar</button></div>
+  <p id="ordersStatus" class="status" role="status">Cargando…</p>
+  <div id="ordersList"></div>
+  <div class="order-pagination"><button class="secondary" type="button" id="ordersPrev" disabled>Anterior</button><span id="ordersPage" class="small-help"></span><button class="secondary" type="button" id="ordersNext" disabled>Siguiente</button></div>
+ </div>
+</dialog>
+
 </body>
 </html>

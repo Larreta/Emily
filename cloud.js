@@ -8,7 +8,7 @@ window.EMILY_CLOUD=(()=>{
   const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(key);
   let session=null;
   function requireConfig(){if(!configured)throw Error("Conecta primero el proyecto Supabase con su URL y clave pública.");}
-  async function request(path,{method="GET",body,auth=false}={}){
+  async function request(path,{method="GET",body,auth=false,signal}={}){
     requireConfig();
     const headers={apikey:key,"Accept":"application/json"};
     if(auth){
@@ -16,7 +16,7 @@ window.EMILY_CLOUD=(()=>{
       headers.Authorization="Bearer "+session.token;
     }
     if(body!==undefined)headers["Content-Type"]="application/json";
-    const res=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error"});
+    const res=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error",signal});
     if(!res.ok){
       let data={};try{data=await res.json();}catch{}
       const code=data.error_code||data.code;
@@ -32,6 +32,10 @@ window.EMILY_CLOUD=(()=>{
         otp_disabled:"La recuperación por código no está habilitada."
       };
       if(messages[code])throw Error(messages[code]);
+      if(path.includes("_order")||path.includes("_orders")){
+        if(code==="P0001"&&typeof data.message==="string")throw Error(data.message);
+        if(code==="PGRST202"||res.status===404)throw Error("El módulo de pedidos aún no está activado. Ejecuta su SQL en Supabase.");
+      }
       if(code==="40001")throw Error("Otra sesión publicó cambios primero. Exporta tu trabajo y vuelve a cargar el catálogo antes de continuar.");
       if(res.status===401||res.status===403)throw Error("Acceso no autorizado o sesión caducada.");
       throw Error("No se pudo completar la operación ("+res.status+"). Comprueba la configuración y conexión.");
@@ -130,5 +134,16 @@ window.EMILY_CLOUD=(()=>{
       return data;
     }finally{clearTimeout(timer);}
   }
-  return {requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+
+  async function orderRpc(name,body,auth=false){
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);
+    try{return await request("/rest/v1/rpc/emily_"+name,{method:"POST",body,auth,signal:ctl.signal});}
+    catch(err){if(err.name==="AbortError")throw Error("La respuesta tardó demasiado. Actualiza o reintenta con los mismos datos.");throw err;}
+    finally{clearTimeout(timer);}
+  }
+  const ordersReady=()=>orderRpc("orders_ready",{});
+  const createOrder=body=>orderRpc("create_order",body);
+  const listOrders=(status,offset,search)=>orderRpc("list_orders",{p_status:status,p_offset:offset,p_search:search},true);
+  const changeOrder=(id,action)=>orderRpc("change_order",{p_id:id,p_action:action},true);
+  return {ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();

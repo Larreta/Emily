@@ -263,70 +263,82 @@ $("delivery").addEventListener("change",()=>{
   const home=$("delivery").value==="Envío a domicilio";$("addressWrap").hidden=!home;$("address").required=home;
   if(!home)$("address").value="";
 });
-const form=$("orderForm");
-const formspreeId=String(config.formspreeId||"").trim();
-const isFormspree=/^[a-zA-Z0-9_-]+$/.test(formspreeId)&&formspreeId.length>0;
-const orderReady=isFormspree||hasOrderEmail;
-$("submitOrder").disabled=!orderReady;
-if(!orderReady){
-  $("submissionHelp").textContent="Los pedidos todavía no están habilitados. Puedes explorar el catálogo de demostración.";
-  for(const el of form.querySelectorAll("input,select,textarea"))el.disabled=true;
-}
-if(isFormspree){
-  if(!hasOrderEmail)$("contactEmail").textContent="Formulario de pedidos";
-  $("submitOrder").innerHTML="Enviar solicitud <span>↗</span>";
-  $("submissionHelp").textContent="Tu solicitud se enviará desde el formulario. No se realiza ningún cobro en esta página.";
+const form=$("orderForm"),cloud=window.EMILY_CLOUD;
+const contactOrderEmail=String(config.correoPedidos||"").trim();
+const validOrderEmail=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactOrderEmail);
+const legacyHost=/(^|\.)github\.io$/i.test(location.hostname);
+let directReady=false,sending=false,lastAttempt=null;
+function trustedOrderHost(){
+ try{const base=new URL(config.urlTiendaPublica);return location.protocol==="https:"&&!legacyHost&&base.origin===location.origin&&base.protocol==="https:";}
+ catch{return false;}
 }
 function status(message,success=false){
-  $("formStatus").hidden=false;$("formStatus").textContent=message;$("formStatus").classList.toggle("success",success);
+ $("formStatus").hidden=false;$("formStatus").textContent=message;$("formStatus").classList.toggle("success",success);
+}
+function orderNumber(id){return "PED-"+String(id).padStart(6,"0");}
+function requestId(){
+ if(typeof crypto.randomUUID==="function")return crypto.randomUUID();
+ const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ const h=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("");
+ return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
 }
 function orderText(data){
-  const list=cart.length?cart.map(x=>{
-    const p=byId[x.id];
-    return "- "+p.id+" | "+p.nombre+" | Talla: "+x.size+" | Color: "+x.color+" | Cantidad: "+x.qty+" | Precio unitario: "+money(p.precio)+" | Subtotal: "+money(p.precio*x.qty);
-  }).join("\n"):"- Sin artículos seleccionados. Revisar observaciones.";
-  return "SOLICITUD DE COMPRA - "+config.nombre+"\n\nCLIENTE\nNombre: "+data.get("nombre")+"\nTeléfono: "+data.get("telefono")+"\nCorreo: "+data.get("email")+"\nCiudad: "+data.get("ciudad")+"\nEntrega: "+data.get("entrega")+(data.get("direccion")?"\nDirección: "+data.get("direccion"):"")+"\n\nARTÍCULOS\n"+list+"\n\nSubtotal referencial: "+money(sum())+"\nEntrega, precio final y disponibilidad por confirmar. Esta solicitud no reserva unidades.\n\nOBSERVACIONES\n"+(String(data.get("observaciones")||"").trim()||"Ninguna")+"\n\nEl cliente autoriza el uso de sus datos para responder esta solicitud."+ (config.catalogoDemo?"\n\nAVISO: Catálogo de demostración, precios, existencias e imágenes ilustrativos.":"");
+ const list=cart.length?cart.map(x=>{const p=byId[x.id];return "- "+p.id+" | "+p.nombre+" | Talla: "+x.size+" | Color: "+x.color+" | Cantidad: "+x.qty+" | Precio unitario: "+money(p.precio);}).join("\n"):"- Sin artículos. Revisar observaciones.";
+ return "SOLICITUD DE COMPRA - "+config.nombre+"\n\nNombre: "+data.get("nombre")+"\nTeléfono: "+data.get("telefono")+"\nCorreo: "+data.get("email")+"\nCiudad: "+data.get("ciudad")+"\nEntrega: "+data.get("entrega")+"\nDirección: "+(data.get("direccion")||"")+"\n\n"+list+"\n\nSubtotal referencial: "+money(sum())+"\nObservaciones: "+(data.get("observaciones")||"")+"\nSolicitud sin reserva de unidades ni cobro automático."+(config.catalogoDemo?"\nAVISO: Catálogo de demostración.":"");
+}
+const submit=$("submitOrder");
+submit.disabled=true;
+submit.textContent="Comprobando pedidos…";
+$("submissionHelp").textContent="Comprobando disponibilidad del formulario.";
+renderProducts();renderCart();
+if(trustedOrderHost()&&cloud?.configured){
+ try{directReady=await cloud.ordersReady()===true;}catch{}
+}
+if(directReady){
+ submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";
+ $("submissionHelp").textContent=config.catalogoDemo?"Catálogo de demostración. Utiliza únicamente datos ficticios. No se reserva stock ni se procesa un pago.":"El pedido quedará registrado directamente en la tienda. Las unidades se descontarán al confirmar la venta. No se realiza ningún cobro automático.";
+}else if(legacyHost&&validOrderEmail){
+ // Preserve previous contact-only workflow while the repository moves to a commercial host.
+ // Do not send new personal data to the order database from GitHub Pages.
+ submit.disabled=false;submit.textContent="Preparar mensaje de contacto";
+ $("submissionHelp").textContent="Se abrirá tu correo con una solicitud lista para enviar. El nuevo panel de pedidos se habilitará en el alojamiento definitivo.";
+}else{
+ submit.textContent="Pedidos no disponibles";
+ $("submissionHelp").textContent="Por el momento no se pueden registrar pedidos. Puedes contactar a la tienda o intentar recargar más tarde.";
 }
 form.addEventListener("submit",async event=>{
-  event.preventDefault();
-  if(!orderReady){status("Los pedidos todavía no están habilitados.");return;}
-  $("formStatus").hidden=true;
-  const verified=S.sanitizeCart(cart,products);
-  if(JSON.stringify(verified)!==JSON.stringify(cart)){cart=verified;persist();status("El stock registrado cambió. Revisa tu bolsa antes de enviar el pedido.");return;}
-  const data=new FormData(form);
-  if(!cart.length&&!String(data.get("observaciones")||"").trim()){
-    status("Agrega al menos un producto a tu bolsa o escribe lo que deseas comprar en observaciones.");$("notes").focus();return;
-  }
-  orderMessage=orderText(data);
-  const subject="Nuevo pedido - "+config.nombre;
-  if(!isFormspree){
-    $("mailDestination").textContent=orderEmail;
-    $("mailPreview").value=orderMessage;
-    $("mailLink").href="mailto:"+encodeURIComponent(orderEmail).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(orderMessage);
-    $("copyStatus").textContent="";
-    showDialog("mailDialog");return;
-  }
-  const submit=$("submitOrder");submit.disabled=true;submit.textContent="Enviando solicitud…";
-  try{
-    data.set("_subject",subject);data.set("pedido",orderMessage);data.set("total_referencial",money(sum()));
-    const response=await fetch("https://formspree.io/f/"+formspreeId,{method:"POST",body:data,headers:{Accept:"application/json"}});
-    if(!response.ok){
-      const error=await response.json().catch(()=>({}));
-      const message=Array.isArray(error.errors)?error.errors.map(x=>x.message).filter(Boolean).join(" "):"";
-      throw new Error(message||"El servicio no aceptó la solicitud.");
-    }
-    cart=[];persist();form.reset();$("addressWrap").hidden=true;$("address").required=false;
-    status("Tu solicitud fue recibida por el servicio de formularios. Te contactaremos para confirmar los detalles.",true);
-  }catch(error){
-    status("No se pudo enviar tu solicitud. "+error.message+" Intenta nuevamente. Tu bolsa permanece intacta.");
-  }finally{submit.disabled=false;submit.innerHTML="Enviar solicitud <span>↗</span>";}
+ event.preventDefault();if(sending||(!directReady&&!(legacyHost&&validOrderEmail)))return;
+ $("formStatus").hidden=true;
+ const verified=S.sanitizeCart(cart,products);
+ if(JSON.stringify(verified)!==JSON.stringify(cart)){cart=verified;persist();status("El stock registrado cambió. Revisa tu bolsa antes de enviar el pedido.");return;}
+ const data=new FormData(form);
+ if(!cart.length&&!String(data.get("observaciones")||"").trim()){status("Agrega productos a tu bolsa o escribe lo que deseas consultar.");$("notes").focus();return;}
+ if(!directReady){
+  orderMessage=orderText(data);$("mailDestination").textContent=contactOrderEmail;$("mailPreview").value=orderMessage;
+  $("mailLink").href="mailto:"+encodeURIComponent(contactOrderEmail).replace(/%40/g,"@")+"?subject="+encodeURIComponent("Solicitud de contacto - "+config.nombre)+"&body="+encodeURIComponent(orderMessage);
+  $("copyStatus").textContent="";showDialog("mailDialog");return;
+ }
+ const customer={name:String(data.get("nombre")||"").trim(),phone:String(data.get("telefono")||"").trim(),email:String(data.get("email")||"").trim(),city:String(data.get("ciudad")||"").trim(),delivery:String(data.get("entrega")||""),address:String(data.get("direccion")||"").trim(),notes:String(data.get("observaciones")||"").trim(),consent:data.has("consentimiento")};
+ const lines=cart.map(x=>({id:x.id,size:x.size,color:x.color,qty:x.qty,unit_price:Math.round(byId[x.id].precio*100)/100}));
+ const payload={p_customer:customer,p_lines:lines,p_demo:Boolean(config.catalogoDemo)};
+ const fingerprint=JSON.stringify(payload);
+ if(!lastAttempt||lastAttempt.fingerprint!==fingerprint)lastAttempt={fingerprint,id:requestId()};
+ const snapshot=JSON.stringify(cart),controls=[...form.querySelectorAll("input,select,textarea")].map(x=>[x,x.disabled]);
+ sending=true;submit.disabled=true;submit.textContent="Registrando solicitud…";controls.forEach(([x])=>x.disabled=true);
+ try{
+  const receipt=await cloud.createOrder({...payload,p_request:lastAttempt.id});
+  if(!receipt||!Number.isSafeInteger(Number(receipt.id))||Number(receipt.id)<1||typeof receipt.demo!=="boolean"||!Number.isFinite(Number(receipt.total)))throw Error("No se pudo verificar la recepción. Reintenta sin cambiar los datos.");
+  lastAttempt=null;
+  const unchanged=JSON.stringify(cart)===snapshot;
+  if(unchanged){cart=[];persist();}
+  form.reset();$("addressWrap").hidden=true;$("address").required=false;
+  status((receipt.demo?"Solicitud de prueba registrada. ":"¡Solicitud recibida! ")+orderNumber(receipt.id)+" · Importe de productos "+money(receipt.total)+". Guarda el número. La tienda te contactará para confirmar disponibilidad, entrega y pago."+(unchanged?"":" Tu bolsa cambió durante el envío; revísala antes de ordenar de nuevo."),true);
+ }catch(err){status((err.message||"No se pudo verificar la recepción.")+" Tu bolsa permanece intacta. Si fue un problema de conexión, reintenta con los mismos datos.");}
+ finally{sending=false;submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";controls.forEach(([x,disabled])=>x.disabled=disabled);}
 });
 $("copyOrder").addEventListener("click",async()=>{
-  try{
-    if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(orderMessage);}
-    else{$("mailPreview").focus();$("mailPreview").select();if(!document.execCommand("copy"))throw Error();}
-    $("copyStatus").textContent="Mensaje copiado.";
-  }catch{$("mailPreview").focus();$("mailPreview").select();$("copyStatus").textContent="Selecciona y copia el texto manualmente.";}
+ try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(orderMessage);else{$("mailPreview").focus();$("mailPreview").select();if(!document.execCommand("copy"))throw Error();}$("copyStatus").textContent="Mensaje copiado.";}
+ catch{$("mailPreview").focus();$("mailPreview").select();$("copyStatus").textContent="Selecciona y copia el texto manualmente.";}
 });
 renderProducts();renderCart();if(cartAdjusted)notify("Actualizamos tu bolsa según el stock del catálogo publicado.");
 if(requestedProduct!==null){

@@ -23,7 +23,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="styles.css?v=emily1">
-  <script src="config.js?v=emily2" defer></script><script src="cloud.js?v=emily1" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="app.js?v=emily1" defer></script>
+  <script src="config.js?v=emily2" defer></script><script src="cloud.js?v=pedidos1" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="app.js?v=pedidos1" defer></script>
 </head>
 <body>
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -97,10 +97,10 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
             <label class="full" id="addressWrap" hidden>Sector / dirección *<input name="direccion" id="address" autocomplete="street-address" maxlength="200" placeholder="Dirección o referencia de entrega"></label>
             <label class="full">¿Deseas algo adicional? <span class="muted">(opcional)</span><textarea name="observaciones" id="notes" rows="4" maxlength="1000" placeholder="Describe un producto que buscas, color, talla, indicaciones…"></textarea></label>
           </div>
-          <label class="consent"><input type="checkbox" name="consentimiento" required><span>Autorizo el uso de estos datos para gestionar y responder mi solicitud de compra.</span></label>
+          <label class="consent"><input type="checkbox" name="consentimiento" required><span>Autorizo el uso de mis datos de contacto y entrega para gestionar mi solicitud de compra. No incluyas datos bancarios en observaciones.</span></label>
           <div class="price-notice"><span>Importe referencial de productos</span><strong id="formTotal">$0.00</strong></div>
-          <button type="submit" id="submitOrder" disabled class="btn btn-dark submit-button">Preparar pedido por correo <span>↗</span></button>
-          <p class="small muted" id="submissionHelp">Se abrirá tu aplicación de correo con el pedido listo para enviar. No se realiza ningún cobro en esta página.</p>
+          <button type="submit" id="submitOrder" disabled class="btn btn-dark submit-button">Comprobando pedidos…</button>
+          <p class="small muted" id="submissionHelp">Comprobando disponibilidad del formulario. No se realiza ningún cobro en esta página.</p>
           <p id="formStatus" class="status" role="status" aria-live="polite" hidden></p>
         </form>
       </div>
