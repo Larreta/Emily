@@ -196,6 +196,7 @@ const refreshPublishedInventory=async()=>{
 if(online&&document.getElementById("ordersOpen")&&window.STORE_ORDERS_ADMIN){
  window.STORE_ORDERS_ADMIN.init({cloud:window.EMILY_CLOUD,hasChanges:()=>dirty,refreshInventory:refreshPublishedInventory});
 }
+if(online&&window.STORE_ANALYTICS)window.STORE_ANALYTICS.init(window.EMILY_CLOUD,()=>dirty);
 if(online&&window.STORE_FINANCE)window.STORE_FINANCE.init(window.EMILY_CLOUD,()=>dirty,refreshPublishedInventory);
 if(online&&window.STORE_STOCK_ALERTS)stockAlerts=window.STORE_STOCK_ALERTS.init(window.EMILY_CLOUD,()=>dirty);
 if(online&&window.STORE_SUPPLIERS)window.STORE_SUPPLIERS.init(window.EMILY_CLOUD);
