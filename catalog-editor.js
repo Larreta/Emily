@@ -303,7 +303,7 @@ function init(api){
  $("scanMode").addEventListener("change",modeChanged);
  function stopCam(){
   scanSession++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
-  $("qrVideo").srcObject=null;$("qrVideo").hidden=true;$("stopCamera").hidden=true;$("startCamera").disabled=Boolean(pending||searching);
+  $("qrVideo").pause?.();$("qrVideo").srcObject=null;$("qrVideo").hidden=true;$("stopCamera").hidden=true;$("startCamera").disabled=Boolean(pending||searching);
  }
  function openScan(old=null){
   stopCam();scanReplaceId=old?.id||null;ops=entered=sold=0;$("scanInput").value="";$("scanMode").value="consult";$("scanQty").value="1";
@@ -320,40 +320,51 @@ function init(api){
  $("stopCamera").addEventListener("click",()=>{stopCam();$("scanStatus").textContent="Cámara detenida.";});
  $("scanForm").addEventListener("submit",e=>{e.preventDefault();scanText($("scanInput").value);});
  async function detector(){
-  if(typeof BarcodeDetector==="undefined")throw Error("Este navegador no incluye lectura QR por cámara o imagen. Usa un lector USB, o escanea con tu teléfono y pega aquí el código.");
-  const desired=["qr_code","ean_13","ean_8","upc_a","upc_e","code_128","code_39"];
-  const supported=typeof BarcodeDetector.getSupportedFormats==="function"?await BarcodeDetector.getSupportedFormats():["qr_code"];
-  const formats=desired.filter(f=>supported.includes(f));
-  if(!formats.length)throw Error("El lector de este navegador no admite estos códigos. Usa un lector USB o pega el código.");
-  return new BarcodeDetector({formats});
+  if(!window.STORE_CODE_READER)throw Error("No se pudo cargar el lector. Actualiza la página e inténtalo de nuevo.");
+  return window.STORE_CODE_READER.create();
  }
  $("startCamera").addEventListener("click",async()=>{
-  stopCam();const session=++scanSession;$("startCamera").disabled=true;
+  stopCam();const session=++scanSession;$("startCamera").disabled=true;$("stopCamera").hidden=false;
+  scanStatus("Solicitando acceso a la cámara…");
   try{
-   const reader=await detector();
-   if(!navigator.mediaDevices?.getUserMedia)throw Error("La cámara no está disponible en este contexto. Abre el panel en HTTPS o usa un lector USB.");
-   const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+   if(!navigator.mediaDevices?.getUserMedia)throw Error("Abre el panel en Safari o Chrome mediante HTTPS, o utiliza Leer foto de código.");
+   if(!window.STORE_CODE_READER)throw Error("No se pudo cargar el lector. Actualiza la página.");
+   // Call the camera directly from the user's tap, including on Safari.
+   const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
    if(session!==scanSession||!scanner.open){media.getTracks().forEach(t=>t.stop());return;}
-   stream=media;const video=$("qrVideo");video.srcObject=stream;video.hidden=false;$("stopCamera").hidden=false;await video.play();
-   $("scanStatus").textContent="Acerca el código QR o de barras a la cámara.";
+   stream=media;const video=$("qrVideo");video.playsInline=true;video.muted=true;video.autoplay=true;
+   video.srcObject=stream;video.hidden=false;
+   await video.play();
+   if(session!==scanSession||!scanner.open)return;
+   const reader=await detector();
+   if(session!==scanSession||!scanner.open)return;
+   scanStatus("Centra el QR o las barras, con buena luz. Acerca o aleja lentamente hasta que se vea nítido.");
    async function loop(){
     if(session!==scanSession||!scanner.open)return;
-    try{if(video.readyState>=2){const codes=await reader.detect(video);if(session!==scanSession)return;if(codes.length&&codes[0].rawValue){scanText(codes[0].rawValue);return;}}}
-    catch{if(session!==scanSession)return;$("scanStatus").textContent="No se pudo leer la imagen de cámara. Puedes usar una foto o el lector USB.";stopCam();return;}
+    try{if(video.readyState>=2){const codes=await reader.detect(video);if(session!==scanSession||!scanner.open)return;if(codes.length&&codes[0].rawValue){scanText(codes[0].rawValue);return;}}}
+    catch{if(session!==scanSession)return;stopCam();scanStatus("No se pudo leer la cámara. Intenta abrirla otra vez o usa Leer foto de código.","error");return;}
     setTimeout(loop,200);
    }
    loop();
-  }catch(err){if(session===scanSession){stopCam();$("scanStatus").textContent=err.name==="NotAllowedError"?"No se concedió permiso de cámara. Puedes pegar un código o utilizar un lector USB.":err.message;}}
+  }catch(err){
+   if(session===scanSession){
+    stopCam();
+    scanStatus(err.name==="NotAllowedError"?"Permite el acceso a la cámara en los ajustes de Safari o Chrome y vuelve a intentarlo. También puedes leer una foto.":err.name==="NotReadableError"?"La cámara está ocupada. Cierra otras aplicaciones que la estén utilizando e inténtalo de nuevo.":err.name==="NotFoundError"?"No se encontró una cámara disponible. Usa Leer foto de código.":err.message||"No se pudo abrir la cámara.","error");
+   }
+  }
  });
  $("qrImage").addEventListener("change",async e=>{
   const file=e.target.files?.[0];if(!file)return;stopCam();const session=++scanSession;let img,url;
-  try{const reader=await detector();
-   if(typeof createImageBitmap==="function")img=await createImageBitmap(file);
-   else{url=URL.createObjectURL(file);img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});}
-   const codes=await reader.detect(img);if(session!==scanSession||!scanner.open)return;
-   if(codes.length&&codes[0].rawValue)scanText(codes[0].rawValue);else $("scanStatus").textContent="No se encontró un código legible en la imagen. Prueba una foto más nítida.";
-  }catch(err){if(session===scanSession)$("scanStatus").textContent=err.message||"No se pudo leer la foto.";}
-  finally{img?.close?.();if(url)URL.revokeObjectURL(url);e.target.value="";}
+  $("startCamera").disabled=true;scanStatus("Leyendo la imagen…");
+  try{
+   const reader=await detector();
+   if(typeof createImageBitmap==="function"){try{img=await createImageBitmap(file);}catch{/* Safari may decode the file through an image instead. */}}
+   if(!img){url=URL.createObjectURL(file);img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error("No se pudo abrir la foto. Prueba con una captura de pantalla o una imagen JPG/PNG."));img.src=url;});}
+   if(session!==scanSession||!scanner.open)return;
+   const codes=await reader.detect(img,true);if(session!==scanSession||!scanner.open)return;
+   if(codes.length&&codes[0].rawValue)scanText(codes[0].rawValue);else scanStatus("No se encontró un código legible. Prueba una foto más cercana, nítida y con buena luz.","error");
+  }catch(err){if(session===scanSession)scanStatus(err.message||"No se pudo leer la foto.","error");}
+  finally{img?.close?.();if(url)URL.revokeObjectURL(url);e.target.value="";if(session===scanSession)$("startCamera").disabled=Boolean(pending||searching);}
  });
  function qrLabel(p,registration=false,variant=null){
   try{
