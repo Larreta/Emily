@@ -21,8 +21,8 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=pedidos1" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=pedidos1" defer></script><script src="inventario.js?v=pedidos1" defer></script><script src="admin-auth.js?v=emily2" defer></script>
-<link rel="stylesheet" href="orders.css?v=pedidos1">
+<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=gestion2" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=gestion2" defer></script><script src="management.js?v=gestion2" defer></script><script src="inventario.js?v=gestion2" defer></script><script src="admin-auth.js?v=emily2" defer></script>
+<link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2">
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -42,7 +42,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </div>
 </section>
 <main id="adminMain" hidden>
-<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
 <div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
 <div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
 <div class="toolbar"><label>Buscar modelo<input type="search" id="query" placeholder="Nombre, referencia o código QR"></label><label>Categoría<select id="category"><option value="">Todas</option></select></label><label>Disponibilidad<select id="availability"><option value="">Todos</option><option value="in">Disponible</option><option value="low">Stock bajo</option><option value="out">Agotado</option></select></label><div class="import-wrap"><label class="import-btn" for="importFile">Importar catálogo actualizado</label><input id="importFile" type="file" accept=".js,.json" hidden></div></div>
@@ -129,12 +129,29 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
  <div class="order-body">
   <div class="order-metrics" aria-live="polite"><div><span>Pendientes reales</span><strong id="ordersPending">—</strong></div><div><span>Ventas confirmadas hoy</span><strong id="ordersTodayCount">—</strong></div><div><span>Importe de productos hoy</span><strong id="ordersTodaySales">—</strong></div><div><span>Solicitudes de prueba</span><strong id="ordersDemo">—</strong></div></div>
   <p class="small-help">Las cifras incluyen solo pedidos de este módulo. No incluyen envíos ni cobros automáticos. Confirma únicamente ventas acordadas.</p>
-  <div class="order-tools"><form id="ordersSearchForm"><label>Buscar pedido o cliente<input id="ordersSearch" type="search" maxlength="100" placeholder="Número, nombre, correo o teléfono"></label><button type="submit" class="secondary">Buscar</button></form><label>Estado<select id="ordersFilter"><option value="all">Todos</option><option value="pending">Pendientes</option><option value="confirmed">Confirmados</option><option value="shipped">Enviados</option><option value="delivered">Entregados</option><option value="cancelled">Cancelados</option></select></label><button id="ordersReload" type="button" class="secondary">Actualizar</button></div>
+  <div class="order-tools"><form id="ordersSearchForm"><label>Buscar pedido o cliente<input id="ordersSearch" type="search" maxlength="100" placeholder="Número, nombre, correo o teléfono"></label><button type="submit" class="secondary">Buscar</button></form><label>Estado<select id="ordersFilter"><option value="all">Todos</option><option value="pending">Pendientes</option><option value="confirmed">Confirmados</option><option value="shipped">Enviados</option><option value="delivered">Entregados</option><option value="cancelled">Cancelados</option><option value="returned">Devueltos</option></select></label><button id="ordersReload" type="button" class="secondary">Actualizar</button></div>
   <p id="ordersStatus" class="status" role="status">Cargando…</p>
   <div id="ordersList"></div>
   <div class="order-pagination"><button class="secondary" type="button" id="ordersPrev" disabled>Anterior</button><span id="ordersPage" class="small-help"></span><button class="secondary" type="button" id="ordersNext" disabled>Siguiente</button></div>
  </div>
 </dialog>
 
+<dialog id="managementDialog" class="admin-dialog" aria-labelledby="managementTitle">
+ <div class="dialog-head"><div><h2 id="managementTitle">Gestión comercial</h2><p class="small-help">Solo administración · costos privados</p></div><button type="button" class="dialog-close" id="managementClose" aria-label="Cerrar gestión">×</button></div>
+ <div class="dialog-body management-body">
+  <div class="management-tabs" role="group" aria-label="Secciones"><button type="button" class="primary" data-management-tab="cost">Costos</button><button type="button" class="secondary" data-management-tab="movements">Movimientos</button><button type="button" class="secondary" data-management-tab="report">Reportes</button></div>
+  <div class="management-tools">
+   <form id="managementForm"><label id="managementSearchWrap">Buscar SKU o producto<input type="search" maxlength="100" id="managementSearch" placeholder="Nombre o código"></label>
+   <div id="managementDates" hidden><label>Período<select id="managementPeriod"><option value="today">Hoy</option><option value="month" selected>Este mes</option><option value="year">Este año</option><option value="custom">Personalizado</option></select></label><div class="management-date-grid"><label>Desde<input type="date" id="managementFrom"></label><label>Hasta<input type="date" id="managementTo"></label></div></div>
+   <button type="submit" class="secondary">Actualizar</button></form>
+   <button id="managementExport" type="button" class="secondary" hidden>Descargar CSV del reporte</button>
+  </div>
+  <p id="managementStatus" class="status" role="status"></p>
+  <div id="managementMetrics" class="order-metrics"></div>
+  <p id="managementNote" class="small-help"></p>
+  <div id="managementRows"></div>
+  <div class="order-pagination"><button type="button" class="secondary" id="managementPrev">Anterior</button><span id="managementPage" class="small-help"></span><button type="button" class="secondary" id="managementNext">Siguiente</button></div>
+ </div>
+</dialog>
 </body>
 </html>

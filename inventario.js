@@ -199,6 +199,7 @@ if(online&&document.getElementById("ordersOpen")&&window.STORE_ORDERS_ADMIN){
    }
   });
 }
+if(online&&window.STORE_MANAGEMENT)window.STORE_MANAGEMENT.init(window.EMILY_CLOUD);
 return {hasChanges:()=>dirty,discardChanges:()=>{dirty=false;}};
 };
 if(document.body.dataset.mode!=="online")window.EMILY_INIT_INVENTORY();

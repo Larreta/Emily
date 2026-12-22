@@ -1,0 +1,21 @@
+#managementDialog{width:min(860px,calc(100% - 24px))}
+.management-body{padding:20px;display:grid;gap:14px}
+.management-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.management-tabs button{flex:1 1 120px}
+.management-tools form{display:grid;gap:10px}
+.management-tools label{display:grid;gap:5px}
+.management-date-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.management-tools input,.management-tools select,.management-cost-input{width:100%;min-width:0}
+.management-body [hidden]{display:none!important}
+.management-row{display:grid;gap:10px;border:1px solid var(--line,#ddd);border-radius:8px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+.management-row h3{font-family:inherit;font-size:1rem;margin:0}
+.management-row p{margin:0}
+.management-row .management-values{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.management-cost-edit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.management-cost-edit label{display:grid;gap:5px}
+.management-row small{font-size:.85rem;color:inherit;opacity:.8}
+.management-delta-positive{color:#287345}.management-delta-negative{color:#a3373b}
+.order-returned{color:#74480d;background:#f7ead3}
+@media(max-width:480px){.management-body{padding:12px}.management-date-grid{grid-template-columns:1fr}.management-cost-edit{grid-template-columns:1fr}.management-tabs button{flex:1 1 80px;padding:10px 6px}}
+.management-tools input,.management-tools select,.management-cost-input{font:inherit;color:inherit;background:var(--surface,#fff);border:1px solid var(--line,#aaa);border-radius:5px;padding:10px;min-height:42px;box-sizing:border-box}
+.management-tools #managementExport{margin-top:8px}
