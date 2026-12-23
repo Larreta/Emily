@@ -25,7 +25,7 @@ window.STORE_ORDERS_ADMIN=(()=>{
    rows=orders;
    list.innerHTML=orders.map(o=>{
     const c=o.customer||{};
-    const articles=o.lines.map(x=>'<li><div><strong>'+esc(x.name)+'</strong><span>'+esc(x.id)+' · '+esc(x.size)+' / '+esc(x.color)+'</span></div><div>'+esc(x.qty)+' × '+money(x.unit_price)+'<strong>'+money(Number(x.unit_price)*Number(x.qty))+'</strong></div></li>').join("");
+    const articles=o.lines.map(x=>'<li><div><strong>'+esc(x.name)+'</strong><span>'+esc(x.id)+' · '+esc(x.size)+' / '+esc(x.color)+'</span>'+(x.promotion_name?'<small>'+esc(x.promotion_name)+' · Antes '+money(x.base_price)+'</small>':'')+'</div><div>'+esc(x.qty)+' × '+money(x.unit_price)+'<strong>'+money(Number(x.unit_price)*Number(x.qty))+'</strong></div></li>').join("");
     const description=o.demo?"Prueba de demostración · no permite confirmar ventas.":!o.lines.length?"Consulta sin artículos: responde al cliente y cierra la consulta.":o.status==="pending"?"Aún no reserva unidades. Confirma solo después de acordar la venta con el cliente.":o.status==="cancelled"?"Solicitud cancelada sin descontar existencias." :o.status==="returned"?"Devolución completa registrada.":"Existencias descontadas al confirmar.";
     const rec=o.return_record?.details;
     const returnInfo=rec?'<div class="return-summary"><strong>'+ (rec.kind==="exchange"?"Cambio":"Devolución")+'</strong><p>Motivo: '+esc(rec.reason)+'</p><p>Unidades repuestas: '+esc(rec.restocked)+' de '+esc(rec.units)+' · No repuestas: '+esc(Number(rec.units)-Number(rec.restocked))+'</p><p>'+esc(date(o.return_record.created_at))+'</p></div>':o.status==="returned"?'<p class="small-help">Devolución anterior, sin detalle de reposición.</p>':"";

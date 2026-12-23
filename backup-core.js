@@ -3,22 +3,22 @@
 globalThis.EMILY_BACKUP=(()=>{
  const encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true});
  const magic=encoder.encode("EMILYB01"),HEADER=36,MAX=64*1024*1024;
- const names=["emily_state","emily_products","emily_theme","emily_orders","emily_order_events","emily_costs","emily_sale_costs","emily_restock_minimums","emily_suppliers","emily_product_suppliers","emily_purchases","emily_expenses","emily_movements","emily_crm_permissions","emily_crm_permission_events","emily_cash_shifts","emily_cash_entries","emily_cash_requests"];
+ const names=["emily_state","emily_products","emily_theme","emily_orders","emily_order_events","emily_costs","emily_sale_costs","emily_restock_minimums","emily_suppliers","emily_product_suppliers","emily_purchases","emily_expenses","emily_movements","emily_crm_permissions","emily_crm_permission_events","emily_cash_shifts","emily_cash_entries","emily_cash_requests","emily_promotions"];
  const sequences=["emily_orders","emily_order_events","emily_suppliers","emily_purchases","emily_expenses","emily_movements","emily_crm_permission_events","emily_cash_shifts","emily_cash_entries"];
- const groups=[["Catálogo e inventario",["emily_products","emily_costs","emily_restock_minimums","emily_movements"]],["Pedidos y ventas",["emily_orders","emily_order_events","emily_sale_costs"]],["Proveedores, compras y gastos",["emily_suppliers","emily_product_suppliers","emily_purchases","emily_expenses"]],["Permisos de clientes",["emily_crm_permissions","emily_crm_permission_events"]],["Caja y movimientos",["emily_cash_shifts","emily_cash_entries","emily_cash_requests"]],["Configuración de la tienda",["emily_state","emily_theme"]]];
+ const groups=[["Catálogo e inventario",["emily_products","emily_costs","emily_restock_minimums","emily_movements"]],["Pedidos y ventas",["emily_orders","emily_order_events","emily_sale_costs"]],["Proveedores, compras y gastos",["emily_suppliers","emily_product_suppliers","emily_purchases","emily_expenses"]],["Permisos de clientes",["emily_crm_permissions","emily_crm_permission_events"]],["Caja y movimientos",["emily_cash_shifts","emily_cash_entries","emily_cash_requests"]],["Configuración de la tienda",["emily_state","emily_theme","emily_promotions"]]];
  const plainObject=x=>x&&typeof x==="object"&&!Array.isArray(x);
  const keys=(obj,list)=>plainObject(obj)&&Object.keys(obj).length===list.length&&list.every(k=>Object.prototype.hasOwnProperty.call(obj,k));
  const passwordOk=p=>typeof p==="string"&&p.length>=16&&p.length<=256;
  function validate(raw){
   if(typeof raw!=="string"||raw.length>MAX)throw Error("El respaldo excede el tamaño compatible.");
   let x;try{x=JSON.parse(raw);}catch{throw Error("Formato de respaldo inválido.");}
-  if(!plainObject(x)||x.format!=="emily-business-backup"||x.schema_version!==10||!Number.isFinite(Date.parse(x.created_at))||!keys(x.tables,names)||!keys(x.counts,names)||!keys(x.sequences,sequences))throw Error("La copia es incompleta o pertenece a otra versión o tienda.");
-  for(const n of names){
+  if(!plainObject(x)||x.format!=="emily-business-backup"||![10,15].includes(x.schema_version)||!Number.isFinite(Date.parse(x.created_at))||!keys(x.tables,x.schema_version===10?names.slice(0,-1):names)||!keys(x.counts,x.schema_version===10?names.slice(0,-1):names)||!keys(x.sequences,sequences))throw Error("La copia es incompleta o pertenece a otra versión o tienda.");
+  for(const n of (x.schema_version===10?names.slice(0,-1):names)){
    if(!Array.isArray(x.tables[n])||!x.tables[n].every(plainObject)||!Number.isSafeInteger(x.counts[n])||x.counts[n]!==x.tables[n].length)throw Error("No coincide el número de registros de "+n+".");
   }
   for(const n of sequences){const s=x.sequences[n];if(!keys(s,["last_value","is_called"])||typeof s.last_value!=="string"||!(/^[1-9][0-9]{0,18}$/).test(s.last_value)||typeof s.is_called!=="boolean"||BigInt(s.last_value)>9223372036854775807n)throw Error("Numeración inválida.");}
   if(x.counts.emily_state!==1||x.counts.emily_theme!==1||x.tables.emily_state[0].id!==1||x.tables.emily_theme[0].id!==1)throw Error("Configuración incompleta.");
-  return {created_at:x.created_at,counts:x.counts,openCash:x.tables.emily_cash_shifts.some(t=>t.closed_at===null),demo:x.tables.emily_state[0].demo};
+  return {created_at:x.created_at,counts:{emily_promotions:0,...x.counts},openCash:x.tables.emily_cash_shifts.some(t=>t.closed_at===null),demo:x.tables.emily_state[0].demo};
  }
  async function key(password,salt){
   if(!passwordOk(password))throw Error("Usa una frase de al menos 16 caracteres (máximo 256).");

@@ -10,11 +10,13 @@ function qrMessage(message){
 }
 if(requestedProduct!==null)qrMessage("Cargando la ficha del producto…");
 // Load shared catalog before enabling storefront controls.
+let activePromotions=[];
 if(window.EMILY_CLOUD?.requested){
   const cloudNote=document.getElementById("cloudNote");
   cloudNote.hidden=false;cloudNote.textContent="Cargando catálogo publicado…";
   try{
-    const online=await window.EMILY_CLOUD.publicCatalog();
+    const [online,offers]=await Promise.all([window.EMILY_CLOUD.publicCatalog(),window.EMILY_CLOUD.publicPromotions()]);
+    if(!Array.isArray(offers))throw Error("Promociones no disponibles.");activePromotions=offers;
     if(online.initialized){window.PRODUCTOS=online.items;window.TIENDA.catalogoDemo=online.demo;}
     else{window.TIENDA.catalogoDemo=true;cloudNote.textContent="Catálogo de ejemplo: pendiente de la primera publicación.";}
     if(online.initialized)cloudNote.hidden=true;
@@ -36,6 +38,9 @@ const byId = Object.assign(Object.create(null),Object.fromEntries(products.map(p
 const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat("en-US", {style:"currency",currency:config.moneda || "USD"}).format(n);
 const e = value => String(value).replace(/[&<>"']/g, v => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[v]);
+const getOffer=p=>window.EMILY_PROMO.effective(p,activePromotions);
+const price=p=>getOffer(p).price;
+const priceMarkup=p=>{const q=getOffer(p);return q.rule?'<span class="promo-price"><s>'+money(q.base)+'</s> <strong>'+money(q.price)+'</strong><small>'+e(q.rule.name)+'</small></span>':money(q.price);};
 const normalize = value => String(value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const key = "emily-bolsa-v1";
 const photo = (p, alt=p.nombre) => {
@@ -73,7 +78,7 @@ let gender="Todos", category="Todos", modelType="Todos";
 let visibleLimit=12;
 let toastTimer;
 let orderMessage="";
-const sum = () => cart.reduce((s,x)=>s+Math.round(byId[x.id].precio*100)*x.qty,0)/100;
+const sum = () => cart.reduce((s,x)=>s+Math.round(price(byId[x.id])*100)*x.qty,0)/100;
 const count = () => cart.reduce((s,x)=>s+x.qty,0);
 function notify(message){
   $("toast").textContent=message; $("toast").classList.add("show");
@@ -145,8 +150,8 @@ function renderProducts(){
   if(availability==="Pocas")data=data.filter(p=>S.remainingTotal(p,cart)>0&&S.remainingTotal(p,cart)<=lowStock);
   if(availability==="Agotado")data=data.filter(p=>S.remainingTotal(p,cart)===0);
   const sort=$("sort").value;
-  if(sort==="priceAsc") data.sort((a,b)=>a.precio-b.precio);
-  if(sort==="priceDesc") data.sort((a,b)=>b.precio-a.precio);
+  if(sort==="priceAsc") data.sort((a,b)=>price(a)-price(b));
+  if(sort==="priceDesc") data.sort((a,b)=>price(b)-price(a));
   if(sort==="name") data.sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
   $("resultCount").textContent=data.length+" "+(data.length===1?"modelo":"modelos");
   $("emptyResults").hidden=data.length!==0;
@@ -155,7 +160,7 @@ function renderProducts(){
   $("shownCount").textContent="Viendo "+displayed.length+" de "+data.length+" modelos";
   $("products").innerHTML=displayed.map(p=>{
     const sold=S.remainingTotal(p,cart)===0;
-    return '<article class="product-card '+(sold?'sold-out':'')+'"><button class="photo-btn" data-product="'+e(p.id)+'" aria-label="Ver '+e(p.nombre)+'">'+photo(p)+(sold?'<span class="sold-banner">AGOTADO</span>':'')+'</button><div class="product-info"><div class="product-meta"><span>'+e(p.tipo||p.categoria)+'</span><span>'+e(p.publico)+'</span></div><h3>'+e(p.nombre)+'</h3><p class="model-ref">Ref. '+e(p.id)+'</p>'+stockBadge(p)+'<div class="card-bottom"><span class="product-price">'+money(p.precio)+'</span><button class="add-btn" data-product="'+e(p.id)+'" aria-label="'+(sold?'Agotado: ':'Elegir ')+e(p.nombre)+'" '+(sold?'disabled':'')+'>'+(sold?'Agotado':'Elegir <span aria-hidden="true">+</span>')+'</button></div></div></article>';
+    return '<article class="product-card '+(sold?'sold-out':'')+'"><button class="photo-btn" data-product="'+e(p.id)+'" aria-label="Ver '+e(p.nombre)+'">'+photo(p)+(sold?'<span class="sold-banner">AGOTADO</span>':'')+'</button><div class="product-info"><div class="product-meta"><span>'+e(p.tipo||p.categoria)+'</span><span>'+e(p.publico)+'</span></div><h3>'+e(p.nombre)+'</h3><p class="model-ref">Ref. '+e(p.id)+'</p>'+stockBadge(p)+'<div class="card-bottom"><span class="product-price">'+priceMarkup(p)+'</span><button class="add-btn" data-product="'+e(p.id)+'" aria-label="'+(sold?'Agotado: ':'Elegir ')+e(p.nombre)+'" '+(sold?'disabled':'')+'>'+(sold?'Agotado':'Elegir <span aria-hidden="true">+</span>')+'</button></div></div></article>';
   }).join("");
   document.querySelectorAll("#genderFilters .chip").forEach(b=>{const active=b.dataset.gender===gender;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});
 }
@@ -163,8 +168,8 @@ function showProduct(id,initialVariant=null){
   const p=byId[id];if(!p)return;
   const colorOptions=colors(p).map(c=>'<option value="'+e(c)+'">'+e(c)+'</option>').join("");
   const related=products.filter(item=>item.categoria===p.categoria&&item.id!==id).slice(0,4);
-  const relatedHTML=related.length?'<section class="related-models"><div class="related-heading"><h3>Otros modelos de '+e(p.categoria.toLowerCase())+'</h3><button class="text-link" type="button" data-model-catalog="'+e(p.categoria)+'">Ver catálogo completo ↗</button></div><div class="related-grid">'+related.map(item=>'<button class="related-card" data-product="'+e(item.id)+'" type="button" aria-label="Ver modelo '+e(item.nombre)+'">'+photo(item)+'<strong>'+e(item.nombre)+'</strong><span>'+money(item.precio)+'</span>'+stockBadge(item)+'</button>').join("")+'</div></section>':"";
-  $("productDetail").innerHTML='<div class="detail-layout">'+photo(p)+'<div class="detail-copy"><span class="eyebrow">'+e(p.categoria)+' · '+e(p.publico)+'</span><h2 id="detailName">'+e(p.nombre)+'</h2><p class="model-ref">Referencia: '+e(p.id)+'</p><span class="product-price">'+money(p.precio)+'</span><p class="description">'+e(p.detalle)+'</p>'+(config.catalogoDemo?'<p class="demo-note">Producto de catálogo de ejemplo.</p>':'')+'<form id="addForm"><div class="stock-detail" id="stockDetail" role="status" aria-live="polite"></div><label>Color<select id="selectedColor">'+colorOptions+'</select></label><label>Talla<select id="selectedSize" required></select></label><label>Cantidad<input class="detail-quantity" id="selectedQuantity" type="number" min="1" max="99" step="1" value="1" required></label><button class="btn btn-dark" id="addProductButton" type="submit">Añadir a mi bolsa <span>+</span></button></form><p class="detail-note">Las existencias mostradas corresponden al último catálogo publicado. Tu solicitud no reserva unidades.</p></div></div>'+relatedHTML;
+  const relatedHTML=related.length?'<section class="related-models"><div class="related-heading"><h3>Otros modelos de '+e(p.categoria.toLowerCase())+'</h3><button class="text-link" type="button" data-model-catalog="'+e(p.categoria)+'">Ver catálogo completo ↗</button></div><div class="related-grid">'+related.map(item=>'<button class="related-card" data-product="'+e(item.id)+'" type="button" aria-label="Ver modelo '+e(item.nombre)+'">'+photo(item)+'<strong>'+e(item.nombre)+'</strong><span>'+priceMarkup(item)+'</span>'+stockBadge(item)+'</button>').join("")+'</div></section>':"";
+  $("productDetail").innerHTML='<div class="detail-layout">'+photo(p)+'<div class="detail-copy"><span class="eyebrow">'+e(p.categoria)+' · '+e(p.publico)+'</span><h2 id="detailName">'+e(p.nombre)+'</h2><p class="model-ref">Referencia: '+e(p.id)+'</p><span class="product-price">'+priceMarkup(p)+'</span><p class="description">'+e(p.detalle)+'</p>'+(config.catalogoDemo?'<p class="demo-note">Producto de catálogo de ejemplo.</p>':'')+'<form id="addForm"><div class="stock-detail" id="stockDetail" role="status" aria-live="polite"></div><label>Color<select id="selectedColor">'+colorOptions+'</select></label><label>Talla<select id="selectedSize" required></select></label><label>Cantidad<input class="detail-quantity" id="selectedQuantity" type="number" min="1" max="99" step="1" value="1" required></label><button class="btn btn-dark" id="addProductButton" type="submit">Añadir a mi bolsa <span>+</span></button></form><p class="detail-note">Las existencias mostradas corresponden al último catálogo publicado. Tu solicitud no reserva unidades.</p></div></div>'+relatedHTML;
   function refreshSizes(scannedSize=null){
     const color=$("selectedColor").value||colors(p)[0];
     const previous=$("selectedSize").value;
@@ -227,9 +232,9 @@ function renderCart(){
     return;
   }
   $("cartItems").innerHTML=cart.map((x,i)=>{
-    const p=byId[x.id]; return '<article class="cart-item">'+photo(p)+'<div><h3>'+e(p.nombre)+'</h3><p class="muted">'+e(x.color)+' · Talla '+e(x.size)+'</p>'+(S.remaining(p,cart,x.size,x.color)===0?'<span class="stock-badge out">Sin más unidades disponibles</span>':'')+'<div class="cart-row"><div class="qty" aria-label="Cantidad"><button data-qty="-1" data-index="'+i+'" aria-label="Reducir cantidad">−</button><span>'+x.qty+'</span><button data-qty="1" data-index="'+i+'" aria-label="Aumentar cantidad" '+(x.qty>=99||S.remaining(p,cart,x.size,x.color)<=0?'disabled':'')+'>+</button></div><strong>'+money(p.precio*x.qty)+'</strong></div><button class="remove-item" data-remove="'+i+'">Eliminar</button></div></article>';
+    const p=byId[x.id]; return '<article class="cart-item">'+photo(p)+'<div><h3>'+e(p.nombre)+'</h3><p class="muted">'+e(x.color)+' · Talla '+e(x.size)+'</p>'+(S.remaining(p,cart,x.size,x.color)===0?'<span class="stock-badge out">Sin más unidades disponibles</span>':'')+'<div class="cart-row"><div class="qty" aria-label="Cantidad"><button data-qty="-1" data-index="'+i+'" aria-label="Reducir cantidad">−</button><span>'+x.qty+'</span><button data-qty="1" data-index="'+i+'" aria-label="Aumentar cantidad" '+(x.qty>=99||S.remaining(p,cart,x.size,x.color)<=0?'disabled':'')+'>+</button></div><strong>'+money(price(p)*x.qty)+'</strong></div><button class="remove-item" data-remove="'+i+'">Eliminar</button></div></article>';
   }).join("");
-  $("orderSummary").innerHTML=cart.map(x=>'<div class="summary-item"><span>'+x.qty+' × '+e(byId[x.id].nombre)+' ('+e(x.size)+', '+e(x.color)+')</span><strong>'+money(byId[x.id].precio*x.qty)+'</strong></div>').join("");
+  $("orderSummary").innerHTML=cart.map(x=>'<div class="summary-item"><span>'+x.qty+' × '+e(byId[x.id].nombre)+' ('+e(x.size)+', '+e(x.color)+')</span><strong>'+money(price(byId[x.id])*x.qty)+'</strong></div>').join("");
 }
 function goToOrder(){closeDialog("cartDialog");$("pedido").scrollIntoView({behavior:"smooth"});}
 document.addEventListener("click",event=>{
@@ -283,7 +288,7 @@ function requestId(){
  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
 }
 function orderText(data){
- const list=cart.length?cart.map(x=>{const p=byId[x.id];return "- "+p.id+" | "+p.nombre+" | Talla: "+x.size+" | Color: "+x.color+" | Cantidad: "+x.qty+" | Precio unitario: "+money(p.precio);}).join("\n"):"- Sin artículos. Revisar observaciones.";
+ const list=cart.length?cart.map(x=>{const p=byId[x.id];return "- "+p.id+" | "+p.nombre+" | Talla: "+x.size+" | Color: "+x.color+" | Cantidad: "+x.qty+" | Precio unitario: "+money(price(p));}).join("\n"):"- Sin artículos. Revisar observaciones.";
  return "SOLICITUD DE COMPRA - "+config.nombre+"\n\nNombre: "+data.get("nombre")+"\nTeléfono: "+data.get("telefono")+"\nCorreo: "+data.get("email")+"\nCiudad: "+data.get("ciudad")+"\nEntrega: "+data.get("entrega")+"\nDirección: "+(data.get("direccion")||"")+"\n\n"+list+"\n\nSubtotal referencial: "+money(sum())+"\nObservaciones: "+(data.get("observaciones")||"")+"\nSolicitud sin reserva de unidades ni cobro automático."+(config.catalogoDemo?"\nAVISO: Catálogo de demostración.":"");
 }
 const submit=$("submitOrder");
@@ -319,7 +324,7 @@ form.addEventListener("submit",async event=>{
   $("copyStatus").textContent="";showDialog("mailDialog");return;
  }
  const customer={name:String(data.get("nombre")||"").trim(),phone:String(data.get("telefono")||"").trim(),email:String(data.get("email")||"").trim(),city:String(data.get("ciudad")||"").trim(),delivery:String(data.get("entrega")||""),address:String(data.get("direccion")||"").trim(),notes:String(data.get("observaciones")||"").trim(),consent:data.has("consentimiento")};
- const lines=cart.map(x=>({id:x.id,size:x.size,color:x.color,qty:x.qty,unit_price:Math.round(byId[x.id].precio*100)/100}));
+ const lines=cart.map(x=>({id:x.id,size:x.size,color:x.color,qty:x.qty,unit_price:Math.round(price(byId[x.id])*100)/100}));
  const payload={p_customer:customer,p_lines:lines,p_demo:Boolean(config.catalogoDemo)};
  const fingerprint=JSON.stringify(payload);
  if(!lastAttempt||lastAttempt.fingerprint!==fingerprint)lastAttempt={fingerprint,id:requestId()};
@@ -333,7 +338,7 @@ form.addEventListener("submit",async event=>{
   if(unchanged){cart=[];persist();}
   form.reset();$("addressWrap").hidden=true;$("address").required=false;
   status((receipt.demo?"Solicitud de prueba registrada. ":"¡Solicitud recibida! ")+orderNumber(receipt.id)+" · Importe de productos "+money(receipt.total)+". Guarda el número. La tienda te contactará para confirmar disponibilidad, entrega y pago."+(unchanged?"":" Tu bolsa cambió durante el envío; revísala antes de ordenar de nuevo."),true);
- }catch(err){status((err.message||"No se pudo verificar la recepción.")+" Tu bolsa permanece intacta. Si fue un problema de conexión, reintenta con los mismos datos.");}
+ }catch(err){status((err.message||"No se pudo verificar la recepción.")+" Tu bolsa permanece intacta. Si cambió un precio o promoción, recarga la página y revisa el total. Si fue un problema de conexión, reintenta con los mismos datos.");}
  finally{sending=false;submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";controls.forEach(([x,disabled])=>x.disabled=disabled);}
 });
 $("copyOrder").addEventListener("click",async()=>{

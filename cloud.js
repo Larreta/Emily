@@ -152,6 +152,10 @@ window.EMILY_CLOUD=(()=>{
   const ordersReady=()=>orderRpc("orders_ready",{});
   const createOrder=body=>orderRpc("create_order",body);
   const listOrders=(status,offset,search)=>orderRpc("list_orders",{p_status:status,p_offset:offset,p_search:search},true);
+  const publicPromotions=()=>orderRpc("active_promotions",{});
+  const promotionList=offset=>orderRpc("promotion_list",{p_offset:offset},true);
+  const promotionSave=(id,revision,data)=>orderRpc("promotion_save",{p_id:id,p_revision:revision,p_data:data},true);
+  const promotionPause=(id,revision)=>orderRpc("promotion_pause",{p_id:id,p_revision:revision},true);
   const returnOrder=(id,kind,reason,quantities)=>orderRpc("return_order",{p_id:id,p_kind:kind,p_reason:reason,p_restock:quantities},true);
   const changeOrder=(id,action)=>orderRpc("change_order",{p_id:id,p_action:action},true);
   const managementCosts=(search,offset)=>orderRpc("management_costs",{p_search:search,p_offset:offset},true);
@@ -192,5 +196,5 @@ window.EMILY_CLOUD=(()=>{
   }
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();
