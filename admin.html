@@ -21,12 +21,14 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="config.js?v=emily2" defer></script><script src="cloud.js?v=caja9" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=caja9" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="pos.js?v=caja9" defer></script><script src="cash.js?v=caja9" defer></script><script src="inventario.js?v=caja9" defer></script><script src="admin-auth.js?v=emily2" defer></script>
+<script src="backup-core.js?v=respaldo10" defer></script><script src="backup.js?v=respaldo10" defer></script><script src="config.js?v=emily2" defer></script><script src="cloud.js?v=respaldo10" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=ios1" defer></script><script src="orders-admin.js?v=caja9" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="pos.js?v=caja9" defer></script><script src="cash.js?v=caja9" defer></script><script src="inventario.js?v=respaldo10" defer></script><script src="admin-auth.js?v=emily2" defer></script>
 <link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3"><link rel="stylesheet" href="suppliers.css?v=proveedores4"><link rel="stylesheet" href="finance.css?v=compras5">
 <link rel="stylesheet" href="analytics.css?v=estadisticas6">
 <link rel="stylesheet" href="crm.css?v=clientes7">
 <link rel="stylesheet" href="pos.css?v=pos8">
 <link rel="stylesheet" href="cash.css?v=caja9">
+<link rel="stylesheet" href="backup.css?v=respaldo10">
+
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -46,7 +48,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </div>
 </section>
 <main id="adminMain" hidden>
-<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="cashOpen">Caja</button><button type="button" class="primary" id="posOpen">Punto de venta</button><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button type="button" class="secondary" id="financeOpen">Compras y gastos</button><button type="button" class="secondary" id="analyticsOpen">Estadísticas</button><button type="button" class="secondary" id="crmOpen">Clientes</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar respaldo</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="heading"><div><h1>Catálogo e inventario</h1><p>Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="cashOpen">Caja</button><button type="button" class="primary" id="posOpen">Punto de venta</button><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button type="button" class="secondary" id="financeOpen">Compras y gastos</button><button type="button" class="secondary" id="analyticsOpen">Estadísticas</button><button type="button" class="secondary" id="crmOpen">Clientes</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar catálogo</button><button class="secondary" id="backupOpen" type="button">Respaldo integral</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
 <div class="notice online-notice"><div><strong>Administración online.</strong> Los cambios se guardan en la tienda al pulsar <strong>Publicar en tienda</strong>.<br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
 <div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo general (≤3)</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
 <section class="stock-alert-summary" aria-label="Alertas de inventario publicado">
@@ -57,7 +59,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <p class="status" id="status" role="status">Agrega productos o edita las unidades, ventas y reposiciones en las fichas.</p>
 <div id="catalog-list" class="catalog-list"></div><div id="adminPagination" class="admin-pagination" hidden><span id="adminCount"></span><button class="secondary" id="adminMore" type="button">Mostrar más productos</button></div>
 <template id="empty"><p class="empty">No se encontraron modelos con esos filtros.</p></template>
-<section id="help" class="help"><h2>Cómo actualizar tu tienda</h2><ol><li>Agrega un artículo nuevo o pulsa <strong>Leer código QR</strong>.</li><li>Completa los datos, fotografía y stock. Guarda el producto.</li><li>Pulsa <strong>Publicar en tienda</strong> para aplicar los cambios.</li><li>Utiliza <strong>Descargar respaldo</strong> para guardar una copia del listado.</li></ol><p>El catálogo actualizado se carga al entrar o recargar la tienda. Los pedidos online no reservan stock. Confirma pedidos web en Pedidos y ventas y registra ventas del local en Punto de venta para descontar existencias automáticamente. Usa Ajuste − solo para corregir existencias sin registrar un cobro.</p></section>
+<section id="help" class="help"><h2>Cómo actualizar tu tienda</h2><ol><li>Agrega un artículo nuevo o pulsa <strong>Leer código QR</strong>.</li><li>Completa los datos, fotografía y stock. Guarda el producto.</li><li>Pulsa <strong>Publicar en tienda</strong> para aplicar los cambios.</li><li>Utiliza <strong>Descargar catálogo</strong> para guardar una copia del listado.</li></ol><p>El catálogo actualizado se carga al entrar o recargar la tienda. Los pedidos online no reservan stock. Confirma pedidos web en Pedidos y ventas y registra ventas del local en Punto de venta para descontar existencias automáticamente. Usa Ajuste − solo para corregir existencias sin registrar un cobro.</p></section>
 </main>
 <dialog id="productEditor" class="admin-dialog" aria-labelledby="editorTitle">
   <div class="dialog-head"><h2 id="editorTitle">Nuevo producto</h2><button class="dialog-close" id="closeEditor" type="button" aria-label="Cerrar">×</button></div>
@@ -354,6 +356,31 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
    <div class="cash-no-print"><h3>Movimientos del turno</h3><div id="cashEntries"></div><div class="order-pagination"><button class="secondary" id="cashEntryPrev" type="button">Anterior</button><span class="small-help" id="cashEntryPage"></span><button class="secondary" id="cashEntryNext" type="button">Siguiente</button></div></div>
   </section>
   <p id="cashScope" class="small-help">Una caja física para ventas del local. Los pedidos web no se consideran cobros de caja automáticamente. Registra ingresos o retiros solo cuando el efectivo se mueve realmente. Compras, gastos y ventas conservan sus propios registros; no los vuelvas a registrar como ventas.</p>
+ </div>
+</dialog>
+<dialog id="backupDialog" class="admin-dialog" aria-labelledby="backupTitle">
+ <div class="dialog-head"><div><h2 id="backupTitle">Respaldo integral</h2><p class="small-help">Copia protegida de los datos publicados</p></div><button id="backupClose" type="button" class="dialog-close" aria-label="Cerrar respaldo">×</button></div>
+ <div class="backup-body">
+  <p id="backupStatus" class="status" role="status" aria-live="polite"></p>
+  <section>
+   <h3>Crear copia de seguridad</h3>
+   <p>Incluye catálogo, inventario, apariencia, pedidos, ventas, costos, proveedores, compras, gastos, clientes y caja.</p>
+   <form id="backupForm">
+    <label>Frase de protección<input id="backupPassword" type="password" minlength="16" maxlength="256" autocomplete="new-password" required></label>
+    <label>Repetir frase<input id="backupConfirmPassword" type="password" minlength="16" maxlength="256" autocomplete="new-password" required></label>
+    <p class="backup-note">Usa una frase larga y única. No es tu contraseña de inicio de sesión. No se guarda ni envía a la nube; sin ella no podrás abrir esta copia.</p>
+    <label class="backup-check"><input id="backupConsent" type="checkbox" required>Guardé la frase de recuperación en un lugar seguro.</label>
+    <button type="submit" id="backupDownload" class="primary">Descargar respaldo cifrado</button>
+   </form>
+   <div id="backupResult" class="backup-result" hidden></div>
+  </section>
+  <section>
+   <h3>Verificar o recuperar una copia</h3>
+   <p class="backup-note">Abre la herramienta independiente para comprobar la contraseña e integridad del archivo. Puede preparar la restauración en un proyecto nuevo sin modificar esta tienda.</p>
+   <div class="backup-actions"><a class="secondary" href="recuperacion-respaldo.html" target="_blank" rel="noopener">Abrir herramienta</a><button class="secondary" id="backupToolDownload" type="button">Guardar herramienta sin conexión</button></div>
+  </section>
+  <p class="backup-warning">Contiene datos privados. Guarda el archivo cifrado y su frase por separado. No incluye contraseñas, usuarios de Auth, secretos, archivos externos ni configuración de alojamiento. Conserva también esas configuraciones y los archivos de la web de forma segura.</p>
+  <p class="backup-note">Copia manual del estado publicado en ese momento. Para datos posteriores, genera otra copia. Límite por archivo: 64 MiB de datos sin cifrar; para volúmenes mayores usa un respaldo de servidor.</p>
  </div>
 </dialog>
 </body>
