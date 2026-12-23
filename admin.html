@@ -21,7 +21,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="backup-core.js?v=respaldo10" defer></script><script src="backup.js?v=roles11" defer></script><script src="config.js?v=emily2" defer></script><script src="cloud.js?v=bitacora13" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=roles11" defer></script><script src="orders-admin.js?v=caja9" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="pos.js?v=roles11" defer></script><script src="cash.js?v=roles11" defer></script><script src="roles.js?v=empleados12" defer></script><script src="activity.js?v=bitacora13" defer></script><script src="inventario.js?v=bitacora13" defer></script><script src="admin-auth.js?v=roles11" defer></script>
+<script src="backup-core.js?v=respaldo10" defer></script><script src="backup.js?v=roles11" defer></script><script src="config.js?v=emily2" defer></script><script src="cloud.js?v=devoluciones14" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=roles11" defer></script><script src="orders-admin.js?v=devoluciones14" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="pos.js?v=roles11" defer></script><script src="cash.js?v=roles11" defer></script><script src="roles.js?v=empleados12" defer></script><script src="activity.js?v=bitacora13" defer></script><script src="inventario.js?v=bitacora13" defer></script><script src="admin-auth.js?v=roles11" defer></script>
 <link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3"><link rel="stylesheet" href="suppliers.css?v=proveedores4"><link rel="stylesheet" href="finance.css?v=compras5">
 <link rel="stylesheet" href="analytics.css?v=estadisticas6">
 <link rel="stylesheet" href="crm.css?v=clientes7">
@@ -31,6 +31,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 
 <link rel="stylesheet" href="roles.css?v=bitacora13">
 <link rel="stylesheet" href="activity.css?v=bitacora13">
+<link rel="stylesheet" href="returns.css?v=devoluciones14">
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -137,7 +138,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </form>
 </dialog>
 <dialog id="ordersDialog" class="admin-dialog" aria-labelledby="ordersTitle">
- <div class="dialog-head"><div><h2 id="ordersTitle">Pedidos y ventas</h2><p class="small-help">Pedidos recibidos desde tu tienda</p></div><button type="button" class="dialog-close" id="ordersClose" aria-label="Cerrar pedidos">×</button></div>
+ <div class="dialog-head"><div><h2 id="ordersTitle">Pedidos y ventas</h2><p class="small-help">Pedidos web, ventas de mostrador y devoluciones</p></div><button type="button" class="dialog-close" id="ordersClose" aria-label="Cerrar pedidos">×</button></div>
  <div class="order-body">
   <div class="order-metrics" aria-live="polite"><div><span>Pendientes reales</span><strong id="ordersPending">—</strong></div><div><span>Ventas confirmadas hoy</span><strong id="ordersTodayCount">—</strong></div><div><span>Importe de productos hoy</span><strong id="ordersTodaySales">—</strong></div><div><span>Solicitudes de prueba</span><strong id="ordersDemo">—</strong></div></div>
   <p class="small-help">Las cifras incluyen solo pedidos de este módulo. No incluyen envíos ni cobros automáticos. Confirma únicamente ventas acordadas.</p>
@@ -147,6 +148,21 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   <div class="order-pagination"><button class="secondary" type="button" id="ordersPrev" disabled>Anterior</button><span id="ordersPage" class="small-help"></span><button class="secondary" type="button" id="ordersNext" disabled>Siguiente</button></div>
  </div>
 </dialog>
+
+<dialog id="returnDialog" class="admin-dialog" aria-labelledby="returnTitle">
+<div class="dialog-head"><div><h2 id="returnTitle">Devolución o cambio</h2><p id="returnReference" class="small-help"></p></div><button type="button" class="dialog-close" id="returnClose" aria-label="Cerrar devolución">×</button></div>
+<form id="returnForm" class="return-body">
+<label>Tipo de operación<select id="returnKind"><option value="refund">Devolución completa</option><option value="exchange">Cambio (devolución completa + nueva venta)</option></select></label>
+<p id="returnPayment" class="return-notice"></p><p id="returnExchangeHelp" class="small-help" hidden>Primero registra la devolución completa; después realiza una nueva venta del artículo de reemplazo. No se calcula ni cobra automáticamente la diferencia.</p>
+<label>Motivo<textarea id="returnReason" required minlength="3" maxlength="300" rows="3" placeholder="Ej. Talla incorrecta, defecto, cambio solicitado"></textarea></label>
+<h3>Unidades que vuelven al stock</h3><p class="small-help">Indica únicamente las unidades recibidas y aptas para la venta. Escribe 0 si están dañadas, no se recibieron o no pueden reincorporarse.</p>
+<div id="returnLines"></div>
+<p id="returnUnits" class="return-notice" aria-live="polite"></p>
+<label class="return-check"><input type="checkbox" id="returnAck" required><span id="returnAckText">Confirmo la devolución y las cantidades a reponer.</span></label>
+<p class="small-help">No se emiten notas de crédito ni se realizan cobros o reembolsos automáticos. Las unidades no repuestas no se registran automáticamente como gasto.</p>
+<p id="returnStatus" class="status" role="status" aria-live="polite"></p>
+<div class="return-actions"><button class="secondary" type="button" id="returnCancel">Cancelar</button><button class="primary" type="submit" id="returnSubmit">Registrar devolución completa</button></div>
+</form></dialog>
 
 <dialog id="managementDialog" class="admin-dialog" aria-labelledby="managementTitle">
  <div class="dialog-head"><div><h2 id="managementTitle">Gestión comercial</h2><p class="small-help">Solo administración · costos privados</p></div><button type="button" class="dialog-close" id="managementClose" aria-label="Cerrar gestión">×</button></div>

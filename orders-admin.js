@@ -15,9 +15,9 @@ window.STORE_ORDERS_ADMIN=(()=>{
   const buttons=(o)=>{
    const button=(a,t,kind="secondary")=>'<button type="button" class="'+kind+'" data-order-action="'+a+'" data-order-id="'+esc(o.id)+'">'+t+'</button>';
    if(o.status==="pending")return (o.demo||!o.lines.length?"":button("confirm","Confirmar venta","primary"))+button("cancel",o.lines.length?"Cancelar solicitud":"Cerrar consulta");
-   if(o.status==="confirmed")return button("return","Registrar devolución")+ (o.customer.delivery==="Envío a domicilio"?button("ship","Marcar enviado"):"")+button("deliver","Marcar entregado");
-   if(o.status==="shipped")return button("deliver","Marcar entregado")+button("return","Registrar devolución");
-   if(o.status==="delivered")return button("return","Registrar devolución");
+   if(o.status==="confirmed")return button("return","Devolución o cambio")+ (o.customer.delivery==="Envío a domicilio"?button("ship","Marcar enviado"):"")+button("deliver","Marcar entregado");
+   if(o.status==="shipped")return button("deliver","Marcar entregado")+button("return","Devolución o cambio");
+   if(o.status==="delivered")return button("return","Devolución o cambio");
    return "";
   };
   function render(orders){
@@ -26,8 +26,10 @@ window.STORE_ORDERS_ADMIN=(()=>{
    list.innerHTML=orders.map(o=>{
     const c=o.customer||{};
     const articles=o.lines.map(x=>'<li><div><strong>'+esc(x.name)+'</strong><span>'+esc(x.id)+' · '+esc(x.size)+' / '+esc(x.color)+'</span></div><div>'+esc(x.qty)+' × '+money(x.unit_price)+'<strong>'+money(Number(x.unit_price)*Number(x.qty))+'</strong></div></li>').join("");
-    const description=o.demo?"Prueba de demostración · no permite confirmar ventas.":!o.lines.length?"Consulta sin artículos: responde al cliente y cierra la consulta.":o.status==="pending"?"Aún no reserva unidades. Confirma solo después de acordar la venta con el cliente.":o.status==="cancelled"?"Solicitud cancelada sin descontar existencias." :o.status==="returned"?"Devolución completa: existencias restituidas.":"Existencias descontadas al confirmar.";
-    return '<details class="order-card" data-id="'+esc(o.id)+'" '+(expanded.has(String(o.id))?"open":"")+'><summary><div><strong>'+number(o.id)+'</strong><span>'+esc(c.name)+' · '+esc(date(o.created_at))+'</span></div><div class="order-card-right"><strong>'+money(o.total)+'</strong><span class="order-pill order-'+esc(o.status)+'">'+esc(labels[o.status])+(o.demo?' · Prueba':'')+'</span></div></summary><div class="order-detail"><dl class="order-contact"><div><dt>Teléfono</dt><dd>'+esc(c.phone)+'</dd></div><div><dt>Correo</dt><dd><a href="mailto:'+esc(encodeURIComponent(c.email||"").replace(/%40/g,"@"))+'">'+esc(c.email)+'</a></dd></div><div><dt>Ciudad</dt><dd>'+esc(c.city)+'</dd></div><div><dt>Entrega</dt><dd>'+esc(c.delivery)+'</dd></div>'+(c.address?'<div class="order-wide"><dt>Dirección</dt><dd>'+esc(c.address)+'</dd></div>':"")+(c.notes?'<div class="order-wide"><dt>Observaciones</dt><dd>'+esc(c.notes)+'</dd></div>':"")+'</dl><ul class="order-lines">'+articles+'</ul><p class="small-help">'+esc(description)+'</p><div class="order-buttons">'+buttons(o)+'</div></div></details>';
+    const description=o.demo?"Prueba de demostración · no permite confirmar ventas.":!o.lines.length?"Consulta sin artículos: responde al cliente y cierra la consulta.":o.status==="pending"?"Aún no reserva unidades. Confirma solo después de acordar la venta con el cliente.":o.status==="cancelled"?"Solicitud cancelada sin descontar existencias." :o.status==="returned"?"Devolución completa registrada.":"Existencias descontadas al confirmar.";
+    const rec=o.return_record?.details;
+    const returnInfo=rec?'<div class="return-summary"><strong>'+ (rec.kind==="exchange"?"Cambio":"Devolución")+'</strong><p>Motivo: '+esc(rec.reason)+'</p><p>Unidades repuestas: '+esc(rec.restocked)+' de '+esc(rec.units)+' · No repuestas: '+esc(Number(rec.units)-Number(rec.restocked))+'</p><p>'+esc(date(o.return_record.created_at))+'</p></div>':o.status==="returned"?'<p class="small-help">Devolución anterior, sin detalle de reposición.</p>':"";
+    return '<details class="order-card" data-id="'+esc(o.id)+'" '+(expanded.has(String(o.id))?"open":"")+'><summary><div><strong>'+number(o.id)+'</strong><span>'+esc(c.name)+' · '+esc(date(o.created_at))+'</span></div><div class="order-card-right"><strong>'+money(o.total)+'</strong><span class="order-pill order-'+esc(o.status)+'">'+esc(labels[o.status])+(o.demo?' · Prueba':'')+'</span></div></summary><div class="order-detail"><dl class="order-contact"><div><dt>Teléfono</dt><dd>'+esc(c.phone)+'</dd></div><div><dt>Correo</dt><dd><a href="mailto:'+esc(encodeURIComponent(c.email||"").replace(/%40/g,"@"))+'">'+esc(c.email)+'</a></dd></div><div><dt>Ciudad</dt><dd>'+esc(c.city)+'</dd></div><div><dt>Entrega</dt><dd>'+esc(c.delivery)+'</dd></div>'+(c.address?'<div class="order-wide"><dt>Dirección</dt><dd>'+esc(c.address)+'</dd></div>':"")+(c.notes?'<div class="order-wide"><dt>Observaciones</dt><dd>'+esc(c.notes)+'</dd></div>':"")+'</dl><ul class="order-lines">'+articles+'</ul><p class="small-help">'+esc(description)+'</p>'+returnInfo+'<div class="order-buttons">'+buttons(o)+'</div></div></details>';
    }).join("")||'<p class="empty">No hay pedidos en este filtro.</p>';
   }
   async function load({keepStatus=false}={}){
@@ -57,13 +59,51 @@ window.STORE_ORDERS_ADMIN=(()=>{
   $("ordersSearchForm").addEventListener("submit",e=>{e.preventDefault();offset=0;load();});
   $("ordersPrev").addEventListener("click",()=>{if(offset>0){offset=Math.max(0,offset-30);load();}});
   $("ordersNext").addEventListener("click",()=>{if(offset+30<total){offset+=30;load();}});
+  const ret=$("returnDialog");
+  let returnTarget=null,returnBusy=false;
+  const retStatus=(s,bad=false)=>{$("returnStatus").textContent=s;$("returnStatus").className="status "+(bad?"error":"");};
+  function returnTotals(){
+   const inputs=[...$("returnLines").querySelectorAll("input")];
+   if(inputs.some(el=>el.value===""||!el.validity.valid)){$("returnUnits").textContent="Completa la cantidad de cada artículo.";return;}
+   const n=inputs.reduce((a,x)=>a+Number(x.value),0),all=returnTarget.lines.reduce((a,x)=>a+Number(x.qty),0);
+   $("returnUnits").textContent=n+(n===1?" unidad vuelve":" unidades vuelven")+" al stock · "+(all-n)+" no se reponen.";
+  }
+  function openReturn(o){
+   returnTarget=o;$("returnForm").reset();$("returnSubmit").textContent="Registrar devolución completa";retStatus("");
+   $("returnReference").textContent=number(o.id)+" · Importe completo: "+money(o.total);
+   const methods={cash:"efectivo",card:"tarjeta",transfer:"transferencia",other:"otro método"};
+   $("returnPayment").textContent=o.customer?.channel==="pos"?"Caja: registra "+money(o.total)+" en "+(methods[o.customer.payment]||"el método original")+". Requiere caja abierta y, si es efectivo, saldo suficiente.":"La venta quedará devuelta por el importe completo de "+money(o.total)+". Acuerda el reembolso con el cliente.";
+   $("returnLines").innerHTML=o.lines.map((x,i)=>'<label class="return-line"><span><strong>'+esc(x.name)+'</strong><small>'+esc(x.id)+' · '+esc(x.size)+' / '+esc(x.color)+' · Vendidas: '+esc(x.qty)+'</small></span><input type="number" min="0" max="'+esc(x.qty)+'" step="1" required inputmode="numeric" aria-label="Unidades a reponer de '+esc(x.name)+'" data-index="'+i+'" placeholder="0–'+esc(x.qty)+'"></label>').join("");
+   $("returnAckText").textContent=o.customer?.channel==="pos"?"Confirmo que devolví el importe completo por el método original y que las cantidades a reponer son correctas.":"Confirmo que la devolución del importe completo se acordó con el cliente y que las cantidades a reponer son correctas.";
+   $("returnExchangeHelp").hidden=true;returnTotals();ret.showModal();
+  }
+  $("returnLines").addEventListener("input",returnTotals);
+  $("returnKind").onchange=()=>{$("returnExchangeHelp").hidden=$("returnKind").value!=="exchange";$("returnSubmit").textContent=$("returnKind").value==="exchange"?"Registrar devolución por cambio":"Registrar devolución completa";};
+  function closeReturn(){if(!returnBusy)ret.close();}
+  $("returnClose").onclick=closeReturn;$("returnCancel").onclick=closeReturn;ret.addEventListener("cancel",e=>{if(returnBusy)e.preventDefault();});
+  $("returnForm").onsubmit=async e=>{
+   e.preventDefault();if(returnBusy||busy||!returnTarget)return;
+   if(hasChanges()){retStatus("Primero publica o respalda tus cambios de inventario.",true);return;}
+   const o=returnTarget,kind=$("returnKind").value,reason=$("returnReason").value.trim(),quantities=[...$("returnLines").querySelectorAll("input")].map(x=>Number(x.value));
+   if(reason.length<3||!$("returnForm").reportValidity())return retStatus("Revisa el motivo y las cantidades.",true);
+   returnBusy=busy=true;const controls=[...ret.querySelectorAll("input,select,textarea,button")];controls.forEach(x=>x.disabled=true);retStatus("Registrando devolución…");
+   try{
+    const r=await cloud.returnOrder(o.id,kind,reason,quantities);if(r?.status!=="returned"||!r.details)throw Error("Respuesta no verificada. Actualiza antes de repetir.");
+    ret.close();
+    try{await refreshInventory();status("Devolución registrada: "+number(o.id)+". "+r.details.restocked+" unidades repuestas."+ (kind==="exchange"?" Registra ahora la nueva venta del reemplazo.":""),"success");}
+    catch{status("Devolución registrada. Recarga el inventario antes de editarlo.","error");}
+    await load({keepStatus:true});
+   }catch(err){retStatus(err.message+" Si ya se guardó, actualiza la lista.",true);}
+   finally{returnBusy=busy=false;controls.forEach(x=>x.disabled=false);}
+  };
   list.addEventListener("click",async e=>{
    const btn=e.target.closest("[data-order-action]");
    if(!btn||busy)return;
    const o=rows.find(x=>String(x.id)===btn.dataset.orderId),action=btn.dataset.orderAction;
    if(!o)return;
    if(["confirm","return"].includes(action)&&hasChanges()){status("Primero publica o respalda los cambios pendientes del inventario. No se modificó el pedido.","error");return;}
-   const prompt={confirm:"¿Confirmar la venta "+number(o.id)+" por "+money(o.total)+"? Se descontarán las unidades del inventario publicado. Confirma solo una venta acordada y NO vuelvas a usar Venta − para este pedido.",return:"¿Registrar devolución COMPLETA de "+number(o.id)+"? Se repondrán todas sus unidades. "+(o.customer?.channel==="pos"?"Requiere caja abierta y registra la devolución en el mismo método de pago original. Confirma solo después de devolver el importe por ese método y recibir todos los artículos. ":"Confirma solo si todos los artículos volvieron al inventario. ")+"No se realiza ningún reembolso automático.",cancel:"¿Cancelar esta solicitud sin descontar existencias?",ship:"¿Marcar el pedido como enviado?",deliver:"¿Marcar el pedido como entregado?"}[action];
+   if(action==="return"){openReturn(o);return;}
+   const prompt={confirm:"¿Confirmar la venta "+number(o.id)+" por "+money(o.total)+"? Se descontarán las unidades del inventario publicado. Confirma solo una venta acordada y NO vuelvas a usar Venta − para este pedido.",cancel:"¿Cancelar esta solicitud sin descontar existencias?",ship:"¿Marcar el pedido como enviado?",deliver:"¿Marcar el pedido como entregado?"}[action];
    if(!prompt||!window.confirm(prompt))return;
    busy=true;
    const controls=[...dialog.querySelectorAll("button,input,select")].map(el=>[el,el.disabled]);controls.forEach(([el])=>el.disabled=true);
