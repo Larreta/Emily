@@ -4,7 +4,7 @@ window.STORE_CASH=(()=>{
  const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(v)||0),cents=v=>Math.round(Number(v)*100);
  const date=v=>v?new Intl.DateTimeFormat("es-EC",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Guayaquil"}).format(new Date(v)):"";
  const number=id=>"CAJ-"+String(id).padStart(6,"0"),ped=id=>"PED-"+String(id).padStart(6,"0");
- const key="emily_cash_pending_v9",methods={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"},kinds={sale:"Venta",refund:"Devolución",deposit:"Ingreso manual",withdraw:"Retiro manual"};
+ const legacyKey="emily_cash_pending_v9",methods={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"},kinds={sale:"Venta",refund:"Devolución",deposit:"Ingreso manual",withdraw:"Retiro manual"};
  const config={
   open:["Abrir caja","Efectivo inicial (USD)","Cuenta únicamente el dinero físico con el que comienza este turno."],
   deposit:["Registrar ingreso","Efectivo ingresado (USD)","Registra únicamente dinero físico que entra a la caja. No contabilices otra vez una venta del punto de venta."],
@@ -13,6 +13,14 @@ window.STORE_CASH=(()=>{
  };
  function init(cloud){
   const dlg=$("cashDialog");if(!dlg||dlg.dataset.ready)return;dlg.dataset.ready="true";
+  // Pending local operations belong to the authenticated account, not another employee.
+  const key=legacyKey+":"+(cloud.accountId?.()||"legacy");
+  try{
+   if(cloud.accessRole?.()==="admin"&&sessionStorage.getItem(legacyKey)&&!sessionStorage.getItem(key)){
+    sessionStorage.setItem(key,sessionStorage.getItem(legacyKey));sessionStorage.removeItem(legacyKey);
+   }
+  }catch{}
+
   let active=null,history=[],historyOffset=0,historyTotal=0,detailId=null,entryOffset=0,entryTotal=0,mode=null,formShift=null,formRevision=null,formExpected=0,pending=null,busy=false,loading=false,loaded=false,gen=0;
   const status=(v,kind="")=>{$("cashStatus").textContent=v;$("cashStatus").className="status "+kind;};
   const card=(label,value)=>'<div class="cash-metric"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>';

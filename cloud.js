@@ -32,6 +32,7 @@ window.EMILY_CLOUD=(()=>{
         otp_disabled:"La recuperación por código no está habilitada."
       };
       if(messages[code])throw Error(messages[code]);
+      if((path.includes("/rpc/emily_staff_")||path.includes("/rpc/emily_publish"))&&code==="P0001"&&typeof data.message==="string")throw Error(data.message);
       if((path.includes("/rpc/emily_pos_")||path.includes("/rpc/emily_cash_")) && code==="P0001" && typeof data.message==="string"){const err=Error(data.message);err.posRejected=true;err.cashRejected=true;throw err;}
       if(path.includes("_order")||path.includes("_orders")){
         if(code==="P0001"&&typeof data.message==="string")throw Error(data.message);
@@ -48,11 +49,12 @@ window.EMILY_CLOUD=(()=>{
     session=null;
     const data=await request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});
     if(!data?.access_token||!data.user?.id)throw Error("No se pudo iniciar sesión.");
-    session={token:data.access_token,expires:Date.now()+Number(data.expires_in||3600)*1000,email:data.user.email||email};
+    session={token:data.access_token,expires:Date.now()+Number(data.expires_in||3600)*1000,email:data.user.email||email,userId:data.user.id};
     try{
-      const rows=await request("/rest/v1/emily_admins?select=user_id&limit=1",{auth:true});
-      if(!Array.isArray(rows)||rows.length!==1||rows[0].user_id!==data.user.id)throw Error("Esta cuenta no tiene permiso de administración.");
-      return {email:session.email,expires:session.expires};
+      const role=await request("/rest/v1/rpc/emily_my_role",{method:"POST",body:{},auth:true});
+      if(!["admin","seller","inventory","cashier"].includes(role))throw Error("Esta cuenta no tiene un rol activo en Emily. Contacta al administrador.");
+      session.role=role;
+      return {email:session.email,expires:session.expires,role};
     }catch(err){await signOut();throw err;}
   }
   async function sendRecovery(email){
@@ -73,13 +75,16 @@ window.EMILY_CLOUD=(()=>{
     if(!data?.access_token||!data.user?.id||String(data.user.email||"").toLowerCase()!==email.toLowerCase())throw Error("No se pudo verificar el código.");
     session={token:data.access_token,expires:Date.now()+Number(data.expires_in||3600)*1000,email:data.user.email,userId:data.user.id,recovery:true};
     try{
-      const rows=await request("/rest/v1/emily_admins?select=user_id&limit=1",{auth:true});
-      if(!Array.isArray(rows)||rows.length!==1||rows[0].user_id!==data.user.id)throw Error("Esta cuenta no tiene permiso de administración.");
-      return {email:session.email,expires:session.expires};
+      const role=await request("/rest/v1/rpc/emily_my_role",{method:"POST",body:{},auth:true});
+      if(!["admin","seller","inventory","cashier"].includes(role))throw Error("Esta cuenta no tiene un rol activo en Emily. Contacta al administrador.");
+      session.role=role;
+      return {email:session.email,expires:session.expires,role};
     }catch(err){await signOut();throw err;}
   }
   async function setRecoveredPassword(password){
     if(!session?.recovery||Date.now()>=session.expires)throw Error("La verificación caducó. Inicia otra vez la recuperación.");
+    const role=await request("/rest/v1/rpc/emily_my_role",{method:"POST",body:{},auth:true});
+    if(!["admin","seller","inventory","cashier"].includes(role)){await signOut();throw Error("Esta cuenta no tiene un rol activo.");}
     if(typeof password!=="string"||password.length<12)throw Error("Utiliza al menos 12 caracteres.");
     const userId=session.userId;
     const data=await request("/auth/v1/user",{method:"PUT",auth:true,body:{password}});
@@ -127,6 +132,7 @@ window.EMILY_CLOUD=(()=>{
   async function lookupProduct(codigo){
     requireConfig();
     if(!session||Date.now()>=session.expires)throw Error("Inicia sesión para consultar el catálogo externo.");
+    if(session.role!=="admin")throw Error("La búsqueda comercial externa está reservada a administración. Registra la ficha manualmente o usa referencias del proveedor.");
     const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),22000);
     try{
       const res=await fetch(url+"/functions/v1/emily-product-lookup",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.token,"Content-Type":"application/json"},body:JSON.stringify({codigo}),signal:ctl.signal,cache:"no-store",credentials:"omit",redirect:"error"});
@@ -172,5 +178,9 @@ window.EMILY_CLOUD=(()=>{
   const cashDetail=(id,offset)=>orderRpc("cash_detail",{p_id:id,p_offset:offset},true);
   const cashAction=body=>orderRpc("cash_action",body,true);
   const backupSnapshot=()=>orderRpc("backup_snapshot",{},true);
-  return {backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  const staffList=offset=>orderRpc("staff_list",{p_offset:offset},true);
+  const staffSet=body=>orderRpc("staff_set",body,true);
+  const accessRole=()=>session?.role||null;
+  const accountId=()=>session?.userId||null;
+  return {staffList,staffSet,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();

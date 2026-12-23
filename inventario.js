@@ -1,5 +1,6 @@
 "use strict";
-window.EMILY_INIT_INVENTORY=({online=false,version=0,demo=true,publish=undefined}={})=>{
+window.EMILY_INIT_INVENTORY=({online=false,version=0,demo=true,publish=undefined,role="admin"}={})=>{
+const isAdmin=role==="admin",canInventory=isAdmin||role==="inventory",canOrders=isAdmin||role==="seller"||role==="cashier",canCash=isAdmin||role==="cashier";
 const S=window.STOCK,C=window.EMILY_CATALOG,config=window.TIENDA;
 const $=id=>document.getElementById(id);
 const escape=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -41,6 +42,7 @@ function render(){
  document.querySelectorAll(".product-row").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)opened.add(d.dataset.id);else opened.delete(d.dataset.id);}));
 }
 function update(p,index,next){
+ if(!canInventory)return false;
  if(!Number.isSafeInteger(next)||next<0||next>999999){message("Introduce una cantidad entera entre 0 y 999999.","error");return false;}
  const rows=inventoryRows(p),r=rows[index];if(!r)return false;
  if(S.hasVariants(p)){
@@ -69,9 +71,9 @@ $("catalog-list").addEventListener("change",event=>{
 });
 $("catalog-list").addEventListener("click",event=>{
  const edit=event.target.closest("[data-admin-edit]");
- if(edit&&edit.dataset.adminEdit){const p=items.find(x=>x.id===edit.dataset.adminEdit);if(p)editor.open(p);return;}
+ if(edit&&edit.dataset.adminEdit){if(!isAdmin)return;const p=items.find(x=>x.id===edit.dataset.adminEdit);if(p)editor.open(p);return;}
  const replace=event.target.closest("[data-admin-replace]");
- if(replace&&replace.dataset.adminReplace){const p=items.find(x=>x.id===replace.dataset.adminReplace);if(p)editor.openReplacement(p);return;}
+ if(replace&&replace.dataset.adminReplace){if(!isAdmin)return;const p=items.find(x=>x.id===replace.dataset.adminReplace);if(p)editor.openReplacement(p);return;}
  const qr=event.target.closest("[data-admin-qr]");
  if(qr&&qr.dataset.adminQr){const p=items.find(x=>x.id===qr.dataset.adminQr);if(p)editor.qrLabel(p);return;}
  const vqr=event.target.closest("[data-variant-qr]");
@@ -110,6 +112,7 @@ function validate(data){
  return data;
 }
 $("importFile").addEventListener("change",async event=>{
+ if(!isAdmin)return;
  const file=event.target.files[0];if(!file)return;
  try{
   const txt=await file.text();
@@ -154,13 +157,15 @@ function adjustStock(id,mode,qty,index=0){
  render();
  return {stock:next,total:S.total(p),row};
 }
-editor=window.EMILY_EDITOR.init({items:()=>items,message,locate,adjustStock,online,replace(p,oldId){
+editor=window.EMILY_EDITOR.init({items:()=>items,message,locate,adjustStock,online,externalLookup:isAdmin,replace(p,oldId){
+ if(!isAdmin)throw Error("Solo el administrador puede reemplazar productos.");
  const old=items.find(x=>x.id===oldId);
  if(!old)throw Error("El artículo anterior ya no está disponible.");
  const next=C.replaceProduct(items,oldId,p);
  validate(next);items=next;dirty=true;opened.delete(oldId);refreshCategories();locate(p.id);
  message("Reemplazo preparado: "+old.nombre+" → "+p.nombre+". "+(online?"Pulsa Publicar en tienda para guardar los cambios.":"Descarga el catálogo actualizado.") ,"changed");
 },save(p,editingId){
+ if(!canInventory||(!isAdmin&&editingId))throw Error("No tienes permisos para editar esta ficha.");
  const next=items.slice();
  if(editingId){const i=next.findIndex(x=>x.id===editingId);if(i<0)throw Error("No se encontró el producto que estás editando.");next[i]=p;}
  else next.push(p);
@@ -170,10 +175,10 @@ editor=window.EMILY_EDITOR.init({items:()=>items,message,locate,adjustStock,onli
 $("admin-brand").textContent=config.nombre;refreshCategories();render();
 if(online){
   const publishButton=$("publishOnline"), demoBox=$("catalogDemoOnline");
-  demoBox.checked=demo;demoBox.addEventListener("change",()=>{dirty=true;message(pendingText,"changed");});
+  demoBox.checked=demo;demoBox.disabled=!isAdmin;demoBox.addEventListener("change",()=>{dirty=true;message(pendingText,"changed");});
   let publishing=false;
   publishButton.addEventListener("click",async()=>{
-    if(publishing)return;
+    if(publishing||!canInventory)return;
     if(!window.confirm("¿Publicar este catálogo y sus existencias para todos los clientes?"))return;
     publishing=true;publishButton.disabled=true;$("adminMain").inert=true;$("logoutAdmin").disabled=true;
     message("Publicando catálogo…");
@@ -193,18 +198,19 @@ const refreshPublishedInventory=async()=>{
  $("catalogDemoOnline").checked=state.demo;refreshCategories();render();
  stockAlerts?.refresh();message("Inventario publicado actualizado.","success");
 };
-if(online&&document.getElementById("ordersOpen")&&window.STORE_ORDERS_ADMIN){
+if(online&&canOrders&&document.getElementById("ordersOpen")&&window.STORE_ORDERS_ADMIN){
  window.STORE_ORDERS_ADMIN.init({cloud:window.EMILY_CLOUD,hasChanges:()=>dirty,refreshInventory:refreshPublishedInventory});
 }
-if(online&&window.STORE_BACKUP)window.STORE_BACKUP.init(window.EMILY_CLOUD,()=>dirty);
-if(online&&window.STORE_CASH)window.STORE_CASH.init(window.EMILY_CLOUD);
-if(online&&window.STORE_POS)window.STORE_POS.init({cloud:window.EMILY_CLOUD,hasChanges:()=>dirty,refreshInventory:refreshPublishedInventory});
-if(online&&window.STORE_CRM)window.STORE_CRM.init(window.EMILY_CLOUD);
-if(online&&window.STORE_ANALYTICS)window.STORE_ANALYTICS.init(window.EMILY_CLOUD,()=>dirty);
-if(online&&window.STORE_FINANCE)window.STORE_FINANCE.init(window.EMILY_CLOUD,()=>dirty,refreshPublishedInventory);
-if(online&&window.STORE_STOCK_ALERTS)stockAlerts=window.STORE_STOCK_ALERTS.init(window.EMILY_CLOUD,()=>dirty);
-if(online&&window.STORE_SUPPLIERS)window.STORE_SUPPLIERS.init(window.EMILY_CLOUD);
-if(online&&window.STORE_MANAGEMENT)window.STORE_MANAGEMENT.init(window.EMILY_CLOUD);
+if(online&&isAdmin&&window.STORE_ROLES)window.STORE_ROLES.init(window.EMILY_CLOUD);
+if(online&&isAdmin&&window.STORE_BACKUP)window.STORE_BACKUP.init(window.EMILY_CLOUD,()=>dirty);
+if(online&&canCash&&window.STORE_CASH)window.STORE_CASH.init(window.EMILY_CLOUD);
+if(online&&canCash&&window.STORE_POS)window.STORE_POS.init({cloud:window.EMILY_CLOUD,hasChanges:()=>dirty,refreshInventory:refreshPublishedInventory});
+if(online&&isAdmin&&window.STORE_CRM)window.STORE_CRM.init(window.EMILY_CLOUD);
+if(online&&isAdmin&&window.STORE_ANALYTICS)window.STORE_ANALYTICS.init(window.EMILY_CLOUD,()=>dirty);
+if(online&&isAdmin&&window.STORE_FINANCE)window.STORE_FINANCE.init(window.EMILY_CLOUD,()=>dirty,refreshPublishedInventory);
+if(online&&canInventory&&window.STORE_STOCK_ALERTS)stockAlerts=window.STORE_STOCK_ALERTS.init(window.EMILY_CLOUD,()=>dirty);
+if(online&&isAdmin&&window.STORE_SUPPLIERS)window.STORE_SUPPLIERS.init(window.EMILY_CLOUD);
+if(online&&isAdmin&&window.STORE_MANAGEMENT)window.STORE_MANAGEMENT.init(window.EMILY_CLOUD);
 return {hasChanges:()=>dirty,discardChanges:()=>{dirty=false;}};
 };
 if(document.body.dataset.mode!=="online")window.EMILY_INIT_INVENTORY();

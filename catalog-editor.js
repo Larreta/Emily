@@ -176,8 +176,8 @@ function init(api){
   if(C.registrationData(raw)){showReplacement(raw,oldId,null);return;}
   const ref=L.local(raw);
   if(ref){showReplacement(raw,oldId,ref);return;}
-  if(api.online&&L.externalEligible(raw)&&window.EMILY_CLOUD?.lookupProduct){searchExternal(raw,draft,0,oldId);return;}
-  showReplacement(raw,oldId,null,L.externalEligible(raw)?"Consulta comercial no disponible en este modo.": "El código no contiene una ficha reconocida. Completa los datos manualmente.");
+  if(api.online&&api.externalLookup!==false&&L.externalEligible(raw)&&window.EMILY_CLOUD?.lookupProduct){searchExternal(raw,draft,0,oldId);return;}
+  showReplacement(raw,oldId,null,L.externalEligible(raw)?"Consulta comercial reservada a administración. Puedes completar la ficha manualmente.": "El código no contiene una ficha reconocida. Completa los datos manualmente.");
  }
  async function searchExternal(raw,draft,qty,oldId=null){
   searching=true;const generation=++lookupGeneration;lockScan(true);scanStatus("Buscando el código comercial…");
@@ -261,8 +261,8 @@ function init(api){
    if(data){scanner.close();open(null,draft);api.message("Datos del QR cargados. Completa lo que falte y revisa las existencias.");return;}
    const ref=L.local(raw);
    if(ref){setLookupPending(raw,draft,ref,qty);return;}
-   if(api.online&&L.externalEligible(raw)&&window.EMILY_CLOUD?.lookupProduct){searchExternal(raw,draft,qty);return;}
-   setLookupPending(raw,draft,null,qty,L.externalEligible(raw)?"Consulta comercial no disponible en este modo.":L.restricted(raw)?"Código de circulación restringida: necesita el catálogo de tu proveedor.":"Código propio o no GTIN: necesita una referencia del proveedor.");
+   if(api.online&&api.externalLookup!==false&&L.externalEligible(raw)&&window.EMILY_CLOUD?.lookupProduct){searchExternal(raw,draft,qty);return;}
+   setLookupPending(raw,draft,null,qty,L.externalEligible(raw)?"Consulta comercial reservada a administración. Puedes completar la ficha manualmente.":L.restricted(raw)?"Código de circulación restringida: necesita el catálogo de tu proveedor.":"Código propio o no GTIN: necesita una referencia del proveedor.");
   }catch(err){scanStatus(err.message,"error");$("scanInput").focus();}
  }
  $("scanConfirm").addEventListener("click",()=>{

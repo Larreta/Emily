@@ -25,13 +25,14 @@
       password.value="";
       const data=await cloud.publicCatalog();
       if(data.initialized)window.PRODUCTOS=data.items;
-      controller=window.EMILY_INIT_INVENTORY({online:true,version:data.version,demo:data.initialized?data.demo:true,publish:cloud.publish});
-      $("adminAccount").textContent="Sesión de "+account.email;
+      controller=window.EMILY_INIT_INVENTORY({online:true,version:data.version,demo:data.initialized?data.demo:true,publish:cloud.publish,role:account.role});
+      window.STORE_ROLES.apply(account.role);
+      $("adminAccount").textContent="Sesión de "+account.email+" · "+window.STORE_ROLES.label(account.role);
       $("loginPanel").hidden=true;$("adminMain").hidden=false;$("logoutAdmin").hidden=false;
       // No browser-stored password or access token; the session ends on reload.
       setTimeout(()=>{
         $("publishOnline").disabled=true;
-        $("status").textContent="Sesión caducada. Descarga un respaldo de los cambios pendientes y vuelve a iniciar sesión.";
+        $("status").textContent="Sesión caducada. Vuelve a iniciar sesión para continuar.";
         $("status").className="status error";
       },Math.max(0,account.expires-Date.now()));
     }catch(err){password.value="";await cloud.signOut();notice(err.message,true);email.disabled=password.disabled=submit.disabled=false;}

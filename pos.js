@@ -6,9 +6,17 @@ window.STORE_POS=(()=>{
  const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(v)||0);
  const cents=v=>Math.round(Number(v)*100),number=id=>"PED-"+String(id).padStart(6,"0"),date=v=>new Date(v).toLocaleString("es-EC",{timeZone:"America/Guayaquil"});
  const methods={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
- const key="emily_pos_pending_v8";
+ const legacyKey="emily_pos_pending_v8";
  function init({cloud,hasChanges,refreshInventory}){
   const dlg=$("posDialog");if(!dlg||dlg.dataset.ready)return;dlg.dataset.ready="true";
+  // Pending local operations belong to the authenticated account, not another employee.
+  const key=legacyKey+":"+(cloud.accountId?.()||"legacy");
+  try{
+   if(cloud.accessRole?.()==="admin"&&sessionStorage.getItem(legacyKey)&&!sessionStorage.getItem(key)){
+    sessionStorage.setItem(key,sessionStorage.getItem(legacyKey));sessionStorage.removeItem(legacyKey);
+   }
+  }catch{}
+
   let items=[],cart=[],demo=true,shift=null,pending=null,busy=false,loading=false,offset=0,totalRows=0,history=[],historyGen=0,stream=null,scanGen=0,scanTimer=null;
   const status=(t,k="")=>{$("posStatus").textContent=t;$("posStatus").className="status "+k;};
   const price=()=>cart.reduce((n,x)=>n+cents(x.unit_price)*x.qty,0)/100;

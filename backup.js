@@ -17,7 +17,7 @@ window.STORE_BACKUP=(()=>{
   $("backupToolDownload").onclick=async()=>{
    const button=$("backupToolDownload");button.disabled=true;
    try{
-    const res=await fetch("recuperacion-respaldo.html?v=respaldo10",{cache:"no-store",credentials:"same-origin",redirect:"error"});
+    const res=await fetch("recuperacion-respaldo.html?v=roles11",{cache:"no-store",credentials:"same-origin",redirect:"error"});
     if(!res.ok)throw Error("No se pudo obtener la herramienta.");
     const html=await res.text();
     if(!html.includes("Emily · Verificar respaldo y recuperar")||!html.includes("EMILYB01"))throw Error("Archivo de herramienta inválido.");

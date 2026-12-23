@@ -1,0 +1,41 @@
+/* Only admin may see sensitive operational modules; database enforces the same roles separately. */
+body[data-access-role]:not([data-access-role="admin"]) #managementOpen,
+body[data-access-role]:not([data-access-role="admin"]) #suppliersOpen,
+body[data-access-role]:not([data-access-role="admin"]) #financeOpen,
+body[data-access-role]:not([data-access-role="admin"]) #analyticsOpen,
+body[data-access-role]:not([data-access-role="admin"]) #crmOpen,
+body[data-access-role]:not([data-access-role="admin"]) #appearanceOpen,
+body[data-access-role]:not([data-access-role="admin"]) #backupOpen,
+body[data-access-role]:not([data-access-role="admin"]) #staffOpen,
+body[data-access-role]:not([data-access-role="admin"]) .demo-toggle,
+body[data-access-role]:not([data-access-role="admin"]) .import-wrap,
+body[data-access-role]:not([data-access-role="admin"]) #export,
+body[data-access-role="inventory"] #cashOpen,
+body[data-access-role="inventory"] #posOpen,
+body[data-access-role="inventory"] #ordersOpen,
+body[data-access-role="inventory"] [data-admin-edit],
+body[data-access-role="inventory"] [data-admin-replace],
+body[data-access-role="seller"] #cashOpen,
+body[data-access-role="seller"] #posOpen,
+body:is([data-access-role="seller"],[data-access-role="cashier"]) :is(#scanOpen,#addItem,#publishOnline,.metrics,.stock-alert-summary,.toolbar,#catalog-list,#adminPagination,#help) {display:none!important}
+#roleBadge{display:inline-block;border:1px solid var(--line,#ddd);border-radius:12px;padding:3px 10px;margin:0 5px 4px 0}
+.staff-body{padding:18px 20px 24px;display:grid;gap:15px}
+.staff-body h3,.staff-body p{margin:0 0 6px}
+.staff-body [hidden]{display:none!important}
+.staff-owner,.staff-guide,.staff-permissions,.staff-body form,.staff-row{border:1px solid var(--line,#d9d4d4);border-radius:9px;padding:13px 14px}
+.staff-owner{background:var(--surface,#f8f7f7)}
+.staff-guide p,.staff-owner p{margin:5px 0 0;line-height:1.5}
+.staff-permissions{display:grid;gap:11px}
+.staff-permissions div{display:grid;gap:3px}
+.staff-permissions span,.staff-row small{font-size:13px;line-height:1.5;opacity:.85}
+.staff-body form{display:grid;gap:8px}
+.staff-body input:not([type="checkbox"]),.staff-body select{width:100%;min-width:0;font:inherit;box-sizing:border-box;padding:10px 11px;border:1px solid var(--line,#c5c4c4);border-radius:6px;background:var(--surface,#fff);color:inherit}
+.staff-check{display:flex;gap:8px;align-items:center;padding:7px 0}
+.staff-actions,.staff-list-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.staff-actions button,.staff-list-head button{min-height:40px}
+#staffList{display:grid;gap:9px}
+.staff-row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.staff-row>div{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.staff-row strong{overflow-wrap:anywhere}
+.staff-body .staff-actions span{font-size:13px}
+@media(max-width:550px){.staff-body{padding:15px 12px}.staff-row{flex-direction:column;align-items:stretch}.staff-row button{width:100%}.staff-actions button{flex:1}.staff-list-head h3{font-size:18px}}
