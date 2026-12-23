@@ -32,6 +32,7 @@ window.EMILY_CLOUD=(()=>{
         otp_disabled:"La recuperación por código no está habilitada."
       };
       if(messages[code])throw Error(messages[code]);
+      if(path==="/functions/v1/emily-staff-invite"&&typeof data.error==="string"&&data.error.length<300)throw Error(data.error);
       if((path.includes("/rpc/emily_staff_")||path.includes("/rpc/emily_publish"))&&code==="P0001"&&typeof data.message==="string")throw Error(data.message);
       if((path.includes("/rpc/emily_pos_")||path.includes("/rpc/emily_cash_")) && code==="P0001" && typeof data.message==="string"){const err=Error(data.message);err.posRejected=true;err.cashRejected=true;throw err;}
       if(path.includes("_order")||path.includes("_orders")){
@@ -180,7 +181,14 @@ window.EMILY_CLOUD=(()=>{
   const backupSnapshot=()=>orderRpc("backup_snapshot",{},true);
   const staffList=offset=>orderRpc("staff_list",{p_offset:offset},true);
   const staffSet=body=>orderRpc("staff_set",body,true);
+  async function staffInvite(body){
+    if(session?.role!=="admin")throw Error("Solo el administrador puede invitar empleados.");
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),45000);
+    try{return await request("/functions/v1/emily-staff-invite",{method:"POST",body,auth:true,signal:ctl.signal});}
+    catch(err){if(err.name==="AbortError")throw Error("No se confirmó la invitación. Actualiza el listado antes de reintentar.");throw err;}
+    finally{clearTimeout(timer);}
+  }
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {staffList,staffSet,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();

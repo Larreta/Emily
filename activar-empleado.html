@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Emily · Activar cuenta</title>
+<link rel="stylesheet" href="inventario.css?v=emily1">
+<script src="config.js?v=emily2" defer></script>
+<script src="activar-empleado.js?v=empleados12" defer></script>
+</head>
+<body>
+<header class="inv-header"><div><span class="inv-brand">Emily</span><p>Administración</p></div></header>
+<main class="login-wrap">
+<div class="login-card">
+<div class="login-kicker">EMILY · EQUIPO</div>
+<h1>Activar cuenta</h1>
+<p id="activationIntro">Confirma tu correo con el código de la invitación que recibiste.</p>
+<form id="inviteForm" method="post" action="#">
+<label for="inviteEmail">Correo del empleado</label>
+<input id="inviteEmail" type="email" maxlength="254" autocomplete="email" required disabled>
+<label for="inviteCode">Código de invitación</label>
+<input id="inviteCode" type="password" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required disabled>
+<button type="submit" class="primary" disabled>Confirmar correo</button>
+</form>
+<form id="passwordForm" method="post" action="#" hidden>
+<label for="newPassword">Tu contraseña (mínimo 12 caracteres)</label>
+<input id="newPassword" type="password" minlength="12" autocomplete="new-password" required disabled>
+<label for="repeatPassword">Repite tu contraseña</label>
+<input id="repeatPassword" type="password" minlength="12" autocomplete="new-password" required disabled>
+<button type="submit" class="primary" disabled>Crear contraseña</button>
+</form>
+<p id="activationStatus" role="status" class="login-status">Comprobando conexión…</p>
+<p class="small-help">No compartas tu código ni contraseña. Si el código caduca, pide al administrador que reenvíe tu invitación. Si ya confirmaste el correo pero no elegiste una contraseña, usa la recuperación de acceso.</p>
+<a class="login-back" href="recuperar.html">Recuperar acceso</a>
+<a class="login-back" href="admin.html">Volver a iniciar sesión</a>
+</div>
+</main>
+</body>
+</html>

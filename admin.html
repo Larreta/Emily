@@ -21,7 +21,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="backup-core.js?v=respaldo10" defer></script><script src="backup.js?v=roles11" defer></script><script src="config.js?v=emily2" defer></script><script src="cloud.js?v=roles11" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=roles11" defer></script><script src="orders-admin.js?v=caja9" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="pos.js?v=roles11" defer></script><script src="cash.js?v=roles11" defer></script><script src="roles.js?v=roles11" defer></script><script src="inventario.js?v=roles11" defer></script><script src="admin-auth.js?v=roles11" defer></script>
+<script src="backup-core.js?v=respaldo10" defer></script><script src="backup.js?v=roles11" defer></script><script src="config.js?v=emily2" defer></script><script src="cloud.js?v=empleados12" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=roles11" defer></script><script src="orders-admin.js?v=caja9" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="pos.js?v=roles11" defer></script><script src="cash.js?v=roles11" defer></script><script src="roles.js?v=empleados12" defer></script><script src="inventario.js?v=roles11" defer></script><script src="admin-auth.js?v=roles11" defer></script>
 <link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3"><link rel="stylesheet" href="suppliers.css?v=proveedores4"><link rel="stylesheet" href="finance.css?v=compras5">
 <link rel="stylesheet" href="analytics.css?v=estadisticas6">
 <link rel="stylesheet" href="crm.css?v=clientes7">
@@ -29,7 +29,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <link rel="stylesheet" href="cash.css?v=caja9">
 <link rel="stylesheet" href="backup.css?v=respaldo10">
 
-<link rel="stylesheet" href="roles.css?v=roles11">
+<link rel="stylesheet" href="roles.css?v=empleados12">
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -388,24 +388,25 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
  <div class="dialog-head"><div><h2 id="staffTitle">Usuarios y permisos</h2><p class="small-help">Acceso individual para el equipo de Emily</p></div><button class="dialog-close" id="staffClose" type="button" aria-label="Cerrar usuarios">×</button></div>
  <div class="staff-body">
   <div class="staff-owner"><strong>Administrador principal</strong><p>Tu cuenta mantiene acceso completo. No se puede modificar ni desactivar desde este panel.</p></div>
-  <div class="staff-guide"><strong>Primero crea la cuenta del empleado</strong><p>En Supabase, entra en Authentication → Users → Add user. Crea su usuario con correo propio y confirma su correo según corresponda. Luego autoriza ese correo aquí. No compartas tu contraseña de administrador.</p></div>
+  <div class="staff-guide"><strong>Crea empleados directamente en Emily</strong><p>Escribe su correo y elige un rol. Enviaremos una invitación para que confirme su correo y cree su propia contraseña. No compartas tu contraseña de administrador.</p></div>
   <section class="staff-permissions" aria-label="Permisos por rol">
    <div><strong>Vendedor</strong><span>Pedidos web, confirmaciones y devoluciones web.</span></div>
    <div><strong>Inventario</strong><span>Altas de productos, ajustes de stock, etiquetas QR y alertas. Sin cambiar fichas existentes ni precios.</span></div>
    <div><strong>Cajero</strong><span>Caja, punto de venta, historial y devoluciones del local.</span></div>
   </section>
   <form id="staffForm">
-   <h3 id="staffFormTitle">Autorizar empleado</h3>
-   <label for="staffEmail">Correo registrado en Supabase</label><input id="staffEmail" type="email" placeholder="empleado@correo.com" maxlength="320" required autocomplete="off">
+   <h3 id="staffFormTitle">Crear empleado</h3>
+   <div id="staffModeWrap"><label for="staffMode">Qué deseas hacer</label><select id="staffMode"><option value="create">Crear cuenta e invitar por correo</option><option value="existing">Autorizar cuenta existente</option></select></div>
+   <label for="staffEmail">Correo del empleado</label><input id="staffEmail" type="email" placeholder="empleado@correo.com" maxlength="254" required autocomplete="off">
    <label for="staffRole">Rol</label><select id="staffRole"><option value="seller">Vendedor</option><option value="inventory">Inventario</option><option value="cashier">Cajero</option></select>
-   <label class="staff-check"><input type="checkbox" id="staffEnabled" checked> Acceso activo</label>
-   <div class="staff-actions"><button class="primary" id="staffSave" type="submit">Autorizar acceso</button><button class="secondary" id="staffCancelEdit" type="button" hidden>Cancelar edición</button></div>
+   <label class="staff-check" id="staffEnabledWrap" hidden><input type="checkbox" id="staffEnabled" checked> Acceso activo</label>
+   <div class="staff-actions"><button class="primary" id="staffSave" type="submit">Crear e invitar</button><button class="secondary" id="staffCancelEdit" type="button" hidden>Cancelar edición</button></div>
   </form>
   <p id="staffStatus" class="status" role="status" aria-live="polite">Cargando usuarios…</p>
   <div class="staff-list-head"><h3>Personal autorizado</h3><button class="secondary" id="staffReload" type="button">Actualizar</button></div>
   <div id="staffList"></div>
   <div class="staff-actions"><button id="staffPrev" type="button" class="secondary">Anterior</button><span id="staffPage"></span><button id="staffNext" type="button" class="secondary">Siguiente</button></div>
-  <p class="small-help">Desactivar un acceso impide nuevas operaciones privadas, incluso con una sesión ya iniciada. Los datos públicos de la tienda siguen disponibles. Una operación ya en curso puede finalizar. Las cuentas de Auth no se eliminan.</p>
+  <p class="small-help">Desactivar un acceso impide nuevas operaciones privadas, incluso con una sesión ya iniciada. Los datos públicos de la tienda siguen disponibles. Una operación ya en curso puede finalizar. Las cuentas no se eliminan. Si un correo está pendiente, puedes reenviar la invitación.</p>
  </div>
 </dialog>
 </body>

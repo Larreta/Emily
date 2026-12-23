@@ -28,9 +28,15 @@ window.STORE_ROLES=(()=>{
   const status=(msg,error=false)=>{$("staffStatus").textContent=msg;$("staffStatus").className="status "+(error?"error":"");};
   const controls=active=>{busy=active;for(const e of dialog.querySelectorAll("input,select,button"))e.disabled=active;
    if(!active){$("staffEmail").disabled=!!editing;$("staffPrev").disabled=page===0;$("staffNext").disabled=page+25>=total;}};
+  function syncMode(){
+   const exists=$("staffMode").value==="existing";
+   $("staffModeWrap").hidden=!!editing;
+   $("staffEnabledWrap").hidden=!editing&&!exists;
+   if(!editing){$("staffFormTitle").textContent=exists?"Autorizar empleado":"Crear empleado";$("staffSave").textContent=exists?"Autorizar acceso":"Crear e invitar";}
+  }
   function reset(){
    editing=null;$("staffForm").reset();$("staffEmail").disabled=false;$("staffEnabled").checked=true;
-   $("staffFormTitle").textContent="Autorizar empleado";$("staffSave").textContent="Autorizar acceso";$("staffCancelEdit").hidden=true;
+   syncMode();$("staffCancelEdit").hidden=true;
   }
   const node=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el;};
   function render(){
@@ -38,12 +44,23 @@ window.STORE_ROLES=(()=>{
    if(!rows.length)root.append(node("p","Aún no hay empleados asignados.","small-help"));
    for(const row of rows){
     const card=node("article",undefined,"staff-row"),copy=node("div");
-    copy.append(node("strong",row.email||"Cuenta sin correo"),node("span",label(row.access_role)+" · "+(row.enabled?"Activo":"Desactivado")),node("small",row.banned?"Cuenta bloqueada en Supabase":row.confirmed?"Correo confirmado":"Correo sin confirmar"));
+    copy.append(node("strong",row.email||"Cuenta sin correo"),node("span",label(row.access_role)+" · "+(row.enabled?"Activo":"Desactivado")),node("small",row.banned?"Cuenta bloqueada en Supabase":row.confirmed?"Correo confirmado":"Invitación pendiente · correo sin confirmar"));
     const edit=node("button","Editar permisos","secondary");edit.type="button";edit.addEventListener("click",()=>{
      if(busy)return;editing=row;$("staffEmail").value=row.email||"";$("staffEmail").disabled=true;$("staffRole").value=row.access_role;$("staffEnabled").checked=row.enabled;
-     $("staffFormTitle").textContent="Editar permisos";$("staffSave").textContent="Guardar permisos";$("staffCancelEdit").hidden=false;
+     syncMode();$("staffFormTitle").textContent="Editar permisos";$("staffSave").textContent="Guardar permisos";$("staffCancelEdit").hidden=false;
      $("staffForm").scrollIntoView({behavior:"smooth",block:"start"});$("staffRole").focus();
-    });card.append(copy,edit);root.append(card);
+    });
+    const actions=node("div",undefined,"staff-row-actions");actions.append(edit);
+    if(!row.confirmed&&!row.banned&&row.enabled){
+     const resend=node("button","Reenviar invitación","secondary");resend.type="button";
+     resend.addEventListener("click",async()=>{
+      if(busy||!confirm("¿Reenviar la invitación a "+row.email+"?"))return;
+      controls(true);status("Solicitando correo de invitación…");let ok=false;
+      try{const result=await cloud.staffInvite({action:"resend",email:row.email});if(result?.status!=="resent")throw Error("No se confirmó el reenvío.");ok=true;}
+      catch(err){status(err.message,true);}finally{controls(false);}
+      if(ok)await load("Invitación reenviada. El empleado debe revisar su correo.");
+     });actions.append(resend);
+    }card.append(copy,actions);root.append(card);
    }
    $("staffPage").textContent=total?(page+1)+"–"+Math.min(page+25,total)+" de "+total:"0 empleados";
   }
@@ -61,23 +78,29 @@ window.STORE_ROLES=(()=>{
   $("staffClose").onclick=()=>{if(!busy)dialog.close();};
   dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
   $("staffCancelEdit").onclick=reset;
+  $("staffMode").onchange=syncMode;
   $("staffReload").onclick=()=>{reset();load();};
   $("staffPrev").onclick=()=>{if(!busy&&page>0){reset();page=Math.max(0,page-25);load();}};
   $("staffNext").onclick=()=>{if(!busy&&page+25<total){reset();page+=25;load();}};
   $("staffForm").onsubmit=async e=>{
    e.preventDefault();if(busy)return;
-   const email=$("staffEmail").value.trim(),role=$("staffRole").value,enabled=$("staffEnabled").checked;
+   const email=$("staffEmail").value.trim(),role=$("staffRole").value,creating=!editing&&$("staffMode").value==="create",enabled=creating||$("staffEnabled").checked;
    if(!email||!["seller","inventory","cashier"].includes(role))return;
-   if(!confirm((editing?"¿Actualizar los permisos de ":"¿Autorizar a ")+email+" como "+label(role)+" con acceso "+(enabled?"activo":"desactivado")+"?"))return;
-   controls(true);status("Guardando permisos…");
+   if(!confirm((creating?"¿Crear cuenta y enviar una invitación a ":editing?"¿Actualizar los permisos de ":"¿Autorizar a ")+email+" como "+label(role)+" con acceso "+(enabled?"activo":"desactivado")+"?"))return;
+   controls(true);status(creating?"Creando cuenta y enviando invitación…":"Guardando permisos…");
    let succeeded=false;
    try{
-    const result=await cloud.staffSet({p_id:editing?.user_id??null,p_email:editing?null:email,p_role:role,p_enabled:enabled,p_revision:editing?.revision??0});
-    if(!result||result.access_role!==role||result.enabled!==enabled)throw Error("No se pudo confirmar el resultado. Actualiza antes de reintentar.");
+    if(creating){
+     const result=await cloud.staffInvite({action:"create",email,role});
+     if(result?.status!=="created"||result.role!==role)throw Error("No se pudo confirmar la invitación. Actualiza antes de reintentar.");
+    }else{
+     const result=await cloud.staffSet({p_id:editing?.user_id??null,p_email:editing?null:email,p_role:role,p_enabled:enabled,p_revision:editing?.revision??0});
+     if(!result||result.access_role!==role||result.enabled!==enabled)throw Error("No se pudo confirmar el resultado. Actualiza antes de reintentar.");
+    }
     reset();page=0;succeeded=true;
    }catch(err){status(err.message,true);}
    finally{controls(false);}
-   if(succeeded)await load("Permisos guardados correctamente.");
+   if(succeeded)await load(creating?"Cuenta creada e invitación enviada. El empleado debe confirmar su correo y crear su contraseña.":"Permisos guardados correctamente.");
   };
  }
  return {label,apply,init};
