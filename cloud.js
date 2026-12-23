@@ -179,6 +179,7 @@ window.EMILY_CLOUD=(()=>{
   const cashDetail=(id,offset)=>orderRpc("cash_detail",{p_id:id,p_offset:offset},true);
   const cashAction=body=>orderRpc("cash_action",body,true);
   const backupSnapshot=()=>orderRpc("backup_snapshot",{},true);
+  const activityList=(from,to,kind,search,offset)=>orderRpc("activity_list",{p_from:from,p_to:to,p_kind:kind,p_search:search,p_offset:offset},true);
   const staffList=offset=>orderRpc("staff_list",{p_offset:offset},true);
   const staffSet=body=>orderRpc("staff_set",body,true);
   async function staffInvite(body){
@@ -190,5 +191,5 @@ window.EMILY_CLOUD=(()=>{
   }
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();

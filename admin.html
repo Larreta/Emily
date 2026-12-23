@@ -21,7 +21,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 })();
 </script>
 <link rel="stylesheet" href="inventario.css?v=emily1">
-<script src="backup-core.js?v=respaldo10" defer></script><script src="backup.js?v=roles11" defer></script><script src="config.js?v=emily2" defer></script><script src="cloud.js?v=empleados12" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=roles11" defer></script><script src="orders-admin.js?v=caja9" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="pos.js?v=roles11" defer></script><script src="cash.js?v=roles11" defer></script><script src="roles.js?v=empleados12" defer></script><script src="inventario.js?v=roles11" defer></script><script src="admin-auth.js?v=roles11" defer></script>
+<script src="backup-core.js?v=respaldo10" defer></script><script src="backup.js?v=roles11" defer></script><script src="config.js?v=emily2" defer></script><script src="cloud.js?v=bitacora13" defer></script><script src="theme.js?v=emily1" defer></script><script src="catalogo.js?v=emily1" defer></script><script src="stock.js?v=emily1" defer></script><script src="vendor/qrcode.js?v=emily1" defer></script><script src="catalog-editor-core.js?v=emily1" defer></script><script src="product-lookup.js?v=emily1" defer></script><script src="vendor/zxing.min.js?v=0.21.3" defer></script><script src="vendor/code-reader.js?v=ios1" defer></script><script src="catalog-editor.js?v=roles11" defer></script><script src="orders-admin.js?v=caja9" defer></script><script src="management.js?v=compras5" defer></script><script src="stock-alerts.js?v=alertas3" defer></script><script src="suppliers.js?v=proveedores4" defer></script><script src="finance.js?v=compras5" defer></script><script src="analytics.js?v=estadisticas6" defer></script><script src="crm.js?v=clientes7" defer></script><script src="pos.js?v=roles11" defer></script><script src="cash.js?v=roles11" defer></script><script src="roles.js?v=empleados12" defer></script><script src="activity.js?v=bitacora13" defer></script><script src="inventario.js?v=bitacora13" defer></script><script src="admin-auth.js?v=roles11" defer></script>
 <link rel="stylesheet" href="orders.css?v=pedidos1"><link rel="stylesheet" href="management.css?v=gestion2"><link rel="stylesheet" href="stock-alerts.css?v=alertas3"><link rel="stylesheet" href="suppliers.css?v=proveedores4"><link rel="stylesheet" href="finance.css?v=compras5">
 <link rel="stylesheet" href="analytics.css?v=estadisticas6">
 <link rel="stylesheet" href="crm.css?v=clientes7">
@@ -29,7 +29,8 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <link rel="stylesheet" href="cash.css?v=caja9">
 <link rel="stylesheet" href="backup.css?v=respaldo10">
 
-<link rel="stylesheet" href="roles.css?v=empleados12">
+<link rel="stylesheet" href="roles.css?v=bitacora13">
+<link rel="stylesheet" href="activity.css?v=bitacora13">
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -49,7 +50,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </div>
 </section>
 <main id="adminMain" hidden>
-<div class="heading"><div><h1 id="roleHeading">Catálogo e inventario</h1><p id="roleDescription">Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="cashOpen">Caja</button><button type="button" class="primary" id="posOpen">Punto de venta</button><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button type="button" class="secondary" id="financeOpen">Compras y gastos</button><button type="button" class="secondary" id="analyticsOpen">Estadísticas</button><button type="button" class="secondary" id="crmOpen">Clientes</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar catálogo</button><button class="secondary" id="staffOpen" type="button">Usuarios y permisos</button><button class="secondary" id="backupOpen" type="button">Respaldo integral</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
+<div class="heading"><div><h1 id="roleHeading">Catálogo e inventario</h1><p id="roleDescription">Agrega productos, administra existencias y registra ventas confirmadas.</p></div><div class="heading-actions"><button type="button" class="primary" id="cashOpen">Caja</button><button type="button" class="primary" id="posOpen">Punto de venta</button><button type="button" class="primary" id="ordersOpen">Pedidos y ventas</button><button type="button" class="secondary" id="managementOpen">Costos y reportes</button><button type="button" class="secondary" id="suppliersOpen">Proveedores</button><button type="button" class="secondary" id="financeOpen">Compras y gastos</button><button type="button" class="secondary" id="analyticsOpen">Estadísticas</button><button type="button" class="secondary" id="crmOpen">Clientes</button><button class="secondary appearance-button" id="appearanceOpen" type="button">Apariencia</button><button class="secondary" id="scanOpen" type="button">Leer QR / barras</button><button class="primary" id="addItem" type="button">+ Nuevo producto</button><button class="secondary" id="export">Descargar catálogo</button><button class="secondary" id="staffOpen" type="button">Usuarios y permisos</button><button class="secondary" id="activityOpen" type="button">Bitácora de actividad</button><button class="secondary" id="backupOpen" type="button">Respaldo integral</button><button class="primary" id="publishOnline" type="button">Publicar en tienda</button></div></div>
 <div class="notice online-notice"><div><strong id="roleBadge">Administrador</strong> <span id="roleNotice">Los cambios se guardan en la tienda al pulsar Publicar en tienda.</span><br><span id="adminAccount"></span></div><label class="demo-toggle"><input type="checkbox" id="catalogDemoOnline"> Mostrar aviso de catálogo de ejemplo</label></div>
 <div class="metrics" aria-live="polite"><div><span>Modelos</span><strong id="m-models">0</strong></div><div><span>Unidades registradas</span><strong id="m-units">0</strong></div><div class="warning-metric"><span>Stock bajo general (≤3)</span><strong id="m-low">0</strong></div><div class="danger-metric"><span>Modelos agotados</span><strong id="m-out">0</strong></div></div>
 <section class="stock-alert-summary" aria-label="Alertas de inventario publicado">
@@ -407,6 +408,26 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   <div id="staffList"></div>
   <div class="staff-actions"><button id="staffPrev" type="button" class="secondary">Anterior</button><span id="staffPage"></span><button id="staffNext" type="button" class="secondary">Siguiente</button></div>
   <p class="small-help">Desactivar un acceso impide nuevas operaciones privadas, incluso con una sesión ya iniciada. Los datos públicos de la tienda siguen disponibles. Una operación ya en curso puede finalizar. Las cuentas no se eliminan. Si un correo está pendiente, puedes reenviar la invitación.</p>
+ </div>
+</dialog>
+
+<dialog id="activityDialog" class="admin-dialog" aria-labelledby="activityTitle">
+ <div class="dialog-head"><div><h2 id="activityTitle">Bitácora de actividad</h2><p class="small-help">Consulta las operaciones registradas por cada cuenta.</p></div><button class="dialog-close" id="activityClose" type="button" aria-label="Cerrar bitácora">×</button></div>
+ <div class="activity-body">
+  <form id="activityForm">
+   <div class="activity-dates">
+    <label>Desde<input id="activityFrom" type="date" required></label>
+    <label>Hasta<input id="activityTo" type="date" required></label>
+   </div>
+   <label for="activityKind">Tipo de operación</label>
+   <select id="activityKind"><option value="all">Todas</option><option value="orders">Pedidos y ventas</option><option value="inventory">Movimientos de stock</option><option value="cash">Caja</option><option value="finance">Compras y gastos</option><option value="clients">Preferencias de clientes</option><option value="staff">Último cambio de permisos</option></select>
+   <label for="activitySearch">Empleado o referencia</label><input id="activitySearch" type="search" placeholder="Correo, pedido, SKU…" maxlength="120" autocomplete="off">
+   <button class="primary" id="activityApply" type="submit">Consultar</button>
+  </form>
+  <div class="activity-results"><strong id="activityCount">0 operaciones</strong><p id="activityStatus" class="status" role="status" aria-live="polite"></p></div>
+  <div id="activityList"></div>
+  <div class="activity-page"><button class="secondary" id="activityPrev" type="button">Anterior</button><span id="activityPage">0 resultados</span><button class="secondary" id="activityNext" type="button">Siguiente</button></div>
+  <p class="small-help">Muestra operaciones con responsable registrado. No incluye inicios de sesión, cambios de ficha sin movimiento de stock ni un historial completo de los permisos (solo el último cambio por empleado). Las solicitudes públicas no tienen responsable del personal. Un pedido y su descuento de stock pueden aparecer como dos actividades relacionadas.</p>
  </div>
 </dialog>
 </body>
