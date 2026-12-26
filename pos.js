@@ -90,6 +90,7 @@ window.STORE_POS=(()=>{
   function showReceipt(r){
    stop();
    $("posSale").hidden=true;$("posReceipt").hidden=false;dlg.scrollTop=0;
+   $("posCorrect").hidden=r.status==="returned";$("posCorrect").onclick=()=>{if(busy||pending)return;dlg.close();$("ordersSearch").value=number(r.id);$("ordersFilter").value="all";$("ordersOpen").click();};
    $("posReceiptContent").innerHTML='<div class="pos-ticket"><h2>Emily</h2><p>Comprobante interno de venta</p><strong>'+esc(number(r.id))+'</strong><p>'+esc(date(r.created_at))+' · '+(r.status==="returned"?"DEVUELTO":"Venta en local")+'</p>'+r.lines.map(x=>'<div class="pos-ticket-line"><span>'+esc(x.name)+'<small>'+esc(x.size)+' / '+esc(x.color)+' · '+x.qty+' × '+money(x.unit_price)+'</small></span><strong>'+money(x.qty*x.unit_price)+'</strong></div>').join("")+'<div class="pos-total"><span>Total</span><strong>'+money(r.total)+'</strong></div><p>Pago: '+esc(methods[r.payment]||r.payment)+'</p>'+(r.payment==="cash"?'<p>Recibido: '+money(r.tendered)+' · Cambio: '+money(r.change)+'</p>':"")+'<p class="small-help">No es factura ni comprobante tributario. No acredita un cobro electrónico.</p></div>';
   }
   function savePending(body){sessionStorage.setItem(key,JSON.stringify(body));pending=body;}

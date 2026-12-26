@@ -11,7 +11,7 @@ window.STORE_CASH=(()=>{
   withdraw:["Registrar retiro","Efectivo retirado (USD)","Registra únicamente dinero físico que sale de la caja. Si es un gasto, su registro contable se hace por separado."],
   close:["Arqueo y cierre","Efectivo contado (USD)","Cuenta todo el efectivo físico presente, incluido el fondo inicial. Los otros métodos de pago se muestran por separado."]
  };
- function init(cloud){
+ function init(cloud,hasChanges=()=>false,refreshInventory=async()=>{}){
   const dlg=$("cashDialog");if(!dlg||dlg.dataset.ready)return;dlg.dataset.ready="true";
   // Pending local operations belong to the authenticated account, not another employee.
   const key=legacyKey+":"+(cloud.accountId?.()||"legacy");
@@ -22,6 +22,7 @@ window.STORE_CASH=(()=>{
   }catch{}
 
   const sessionKey=key+":"+(cloud.accountId?.()||"legacy");try{if(cloud.accessRole?.()==="admin"&&!sessionStorage.getItem(sessionKey)&&sessionStorage.getItem(key)){sessionStorage.setItem(sessionKey,sessionStorage.getItem(key));sessionStorage.removeItem(key);}}catch{}
+  let detailShift=null;const admin=()=>cloud.accessRole?.()==="admin";
   let active=null,history=[],historyOffset=0,historyTotal=0,detailId=null,entryOffset=0,entryTotal=0,mode=null,formShift=null,formRevision=null,formExpected=0,pending=null,busy=false,loading=false,loaded=false,gen=0;
   const status=(v,kind="")=>{$("cashStatus").textContent=v;$("cashStatus").className="status "+kind;};
   const card=(label,value)=>'<div class="cash-metric"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>';
@@ -42,7 +43,7 @@ window.STORE_CASH=(()=>{
    $("cashStart").hidden=!!active;$("cashDeposit").hidden=$("cashWithdraw").hidden=$("cashCount").hidden=$("cashCurrentDetails").hidden=!active;
    for(const b of $("cashControls").querySelectorAll("button"))b.disabled=disabled;
    for(const e of $("cashForm").querySelectorAll("input,textarea,button"))e.disabled=disabled;
-   $("cashClose").disabled=busy;$("cashGoPos").disabled=busy||!!pending;$("cashReload").disabled=busy||loading;
+   $("cashClose").disabled=busy;$("cashArchiveSubmit").disabled=disabled;$("cashArchiveToggle").disabled=disabled;$("cashTestHistory").disabled=busy||loading||!!pending;$("cashTestHistory").hidden=!admin();$("cashGoPos").disabled=busy||!!pending;$("cashReload").disabled=busy||loading;
    $("cashRecovery").hidden=!pending;$("cashRetry").disabled=busy||loading;
   }
   function render(){
@@ -80,7 +81,7 @@ window.STORE_CASH=(()=>{
   async function loadDetail(){
    const g=++gen;loading=true;lock();status("Consultando movimientos…");
    try{const r=await cloud.cashDetail(detailId,entryOffset);if(g!==gen)return;if(!r?.shift||!Array.isArray(r.entries))throw Error("No se pudo leer el turno.");
-    const s=r.shift;entryTotal=Number(r.total)||0;
+    const s=r.shift;detailShift=s;$("cashCorrection").hidden=!admin();$("cashArchiveForm").hidden=true;entryTotal=Number(r.total)||0;
     $("cashReport").innerHTML='<h2 class="cash-brand">Emily · '+(s.status==="closed"?"Cierre de caja":"Turno de caja")+'</h2>'+details(s,true);
     $("cashPrint").hidden=s.status!=="closed";
     $("cashEntries").innerHTML=r.entries.map(e=>'<div class="cash-line"><div><strong>'+esc(kinds[e.kind]||e.kind)+' · '+esc(methods[e.payment]||e.payment)+'</strong><small>'+esc(date(e.recorded_at))+(e.order_id?" · "+esc(ped(e.order_id)):"")+'</small><small>'+esc(e.reason)+'</small></div><strong>'+(["refund","withdraw"].includes(e.kind)?"−":"+")+money(e.amount)+'</strong></div>').join("")||'<p class="small-help">No hay movimientos en este turno.</p>';
@@ -88,7 +89,7 @@ window.STORE_CASH=(()=>{
    }catch(e){if(g===gen){$("cashReport").textContent="";$("cashEntries").textContent="";$("cashPrint").hidden=true;status(e.message,"error");}}
    finally{if(g===gen){loading=false;lock();}}
   }
-  function back(){detailId=null;closeForm();$("cashDetail").hidden=true;$("cashCurrent").hidden=false;$("cashHistorySection").hidden=false;load();}
+  function back(keep=false){detailId=null;detailShift=null;$("cashCorrection").hidden=true;$("cashArchiveForm").hidden=true;$("cashArchiveHistoryPanel").hidden=true;closeForm();$("cashDetail").hidden=true;$("cashCurrent").hidden=false;$("cashHistorySection").hidden=false;return load(keep===true);}
   async function run(){
    if(!pending||busy||loading)return;busy=true;lock();status("Guardando operación…");
    try{const r=await cloud.cashAction(pending);if(!r?.id||r.action!==pending.p_action)throw Error("Respuesta no confirmada.");
@@ -116,6 +117,16 @@ window.STORE_CASH=(()=>{
   $("cashGoPos").onclick=()=>{if(!busy&&!pending){dlg.close();$("posOpen").click();}};
   $("cashCurrentDetails").onclick=()=>{if(active)showDetail(active.id);};
   $("cashHistory").onclick=e=>{const b=e.target.closest("[data-cash-history]");if(b)showDetail(history[Number(b.dataset.cashHistory)]?.id);};
+  $("cashArchiveToggle").onclick=()=>{if(!admin()||busy||loading||pending||!detailShift)return;$("cashArchiveReason").value="";$("cashArchiveConfirm").value="";$("cashArchiveForm").hidden=false;$("cashArchiveForm").scrollIntoView({block:"start"});};
+  $("cashArchiveCancel").onclick=()=>{$("cashArchiveForm").hidden=true;};
+  $("cashArchiveForm").onsubmit=async e=>{e.preventDefault();if(!admin()||busy||loading||pending||!detailShift)return;
+   const reason=$("cashArchiveReason").value.trim(),confirmation=$("cashArchiveConfirm").value.trim().toUpperCase();if(reason.length<3||confirmation!=="PRUEBA"){status("Indica el motivo y escribe PRUEBA.","error");return;}
+   if(hasChanges()){status("Publica o respalda primero los cambios pendientes del catálogo.","error");return;}const ref=detailShift;busy=true;lock();
+   try{const r=await cloud.cashArchiveTest({p_id:ref.id,p_revision:ref.revision,p_confirmation:confirmation,p_reason:reason});if(!r?.archived)throw Error("No se confirmó el archivo.");busy=false;await back(true);try{await refreshInventory();status("Turno archivado. "+r.units+" unidad(es) repuesta(s).","success");}catch(err){status("Turno archivado; "+r.units+" unidad(es) repuesta(s). Recarga el inventario antes de trabajar: "+err.message,"error");}}
+   catch(err){status(err.message+" Si la conexión falló, actualiza antes de reintentar.","error");}finally{busy=false;lock();}
+  };
+  $("cashTestHistory").onclick=async()=>{if(!admin()||busy||pending)return;busy=true;lock();try{const r=await cloud.cashTestHistory();$("cashArchiveHistoryRows").innerHTML=r.map(x=>'<div class="cash-line"><div><strong>'+esc(number(x.shift_id))+'</strong><small>'+esc(date(x.archived_at))+' · '+esc(x.reason)+'</small></div><small>'+esc(x.sales)+' ventas · '+esc(x.units)+' unidades</small></div>').join("")||'<p>No hay pruebas archivadas.</p>';$("cashArchiveHistoryPanel").hidden=false;$("cashArchiveHistoryPanel").scrollIntoView({block:"start"});}catch(err){status(err.message,"error");}finally{busy=false;lock();}};
+  $("cashArchiveHistoryClose").onclick=()=>{$("cashArchiveHistoryPanel").hidden=true;};
   $("cashBack").onclick=back;$("cashPrint").onclick=()=>window.print();
   $("cashPrev").onclick=()=>{historyOffset=Math.max(0,historyOffset-15);load();};$("cashNext").onclick=()=>{if(historyOffset+15<historyTotal){historyOffset+=15;load();}};
   $("cashEntryPrev").onclick=()=>{entryOffset=Math.max(0,entryOffset-50);loadDetail();};$("cashEntryNext").onclick=()=>{if(entryOffset+50<entryTotal){entryOffset+=50;loadDetail();}};
