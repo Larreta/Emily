@@ -16,7 +16,7 @@ window.EMILY_CLOUD=(()=>{
       headers.Authorization="Bearer "+session.token;
     }
     if(body!==undefined)headers["Content-Type"]="application/json";
-    const res=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error",signal});
+    const local=signal?null:new AbortController(),timer=local?setTimeout(()=>local.abort(),35000):null;let res;try{res=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error",signal:signal||local.signal});}catch(e){if(e.name==="AbortError")throw Error("La conexión tardó demasiado. Reintenta cuando tengas señal.");throw e;}finally{if(timer)clearTimeout(timer);}
     if(!res.ok){
       let data={};try{data=await res.json();}catch{}
       const code=data.error_code||data.code;
@@ -104,7 +104,7 @@ window.EMILY_CLOUD=(()=>{
       if(!start.initialized)return {...start,items:null};
       const items=[];let offset=0;
       for(;;){
-        const rows=await request("/rest/v1/emily_products?select=data&order=position.asc,sku.asc&limit=200&offset="+offset);
+        const rows=await request("/rest/v1/emily_products?select=data&order=position.asc,sku.asc&limit=30&offset="+offset);
         if(!Array.isArray(rows))throw Error("Respuesta de catálogo inválida.");
         if(!rows.length)break;
         rows.forEach(row=>items.push(row.data));offset+=rows.length;
@@ -151,6 +151,7 @@ window.EMILY_CLOUD=(()=>{
   }
   const ordersReady=()=>orderRpc("orders_ready",{});
   const createOrder=body=>orderRpc("create_order",body);
+  const orderEmailSummary=()=>orderRpc("order_email_summary",{},true);
   const listOrders=(status,offset,search)=>orderRpc("list_orders",{p_status:status,p_offset:offset,p_search:search},true);
   const quoteList=(status,search,offset)=>orderRpc("quote_list",{p_status:status,p_search:search,p_offset:offset},true);
   const quoteSave=(request,customer,lines,until)=>orderRpc("quote_save",{p_request:request,p_customer:customer,p_lines:lines,p_valid_until:until},true);
@@ -199,5 +200,5 @@ window.EMILY_CLOUD=(()=>{
   }
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();

@@ -4,7 +4,7 @@ window.STORE_POS=(()=>{
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
  const norm=x=>String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(v)||0);
- const cents=v=>Math.round(Number(v)*100),number=id=>"PED-"+String(id).padStart(6,"0"),date=v=>new Date(v).toLocaleString("es-EC",{timeZone:"America/Guayaquil"});
+ const decimal=window.EMILY_MOBILE.amount,cents=v=>Math.round(decimal(v)*100),number=id=>"PED-"+String(id).padStart(6,"0"),date=v=>new Date(v).toLocaleString("es-EC",{timeZone:"America/Guayaquil"});
  const methods={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
  const legacyKey="emily_pos_pending_v8";
  function init({cloud,hasChanges,refreshInventory}){
@@ -27,9 +27,9 @@ window.STORE_POS=(()=>{
   const controls=()=>{const locked=busy||!!pending||loading;
    for(const el of $("posSale").querySelectorAll("input,select,button"))el.disabled=locked;
    $("posConfirm").disabled=busy||loading||(!pending&&(demo||!shift||!cart.length||hasChanges()));
-   $("posConfirm").textContent=pending?"Reintentar la misma venta":"Confirmar venta";
+   $("posConfirm").title=demo?"Catálogo de ejemplo":!shift?"Abre caja primero":!cart.length?"Agrega un producto":hasChanges()?"Publica los cambios pendientes":"";$("posConfirm").textContent=pending?"Reintentar la misma venta":"Confirmar venta";
    $("posClose").disabled=busy;
-   $("posPhoto").disabled=locked;$("posGoCash").disabled=busy||!!pending;
+   $("posPhoto").disabled=$("posCapture").disabled=locked;$("posGoCash").disabled=busy||!!pending;
   };
   function avail(){
    const p=selected(),s=$("posSize").value,c=$("posColor").value;
@@ -48,7 +48,7 @@ window.STORE_POS=(()=>{
    raw=String(raw).trim();
    if(raw&&C.isRetired(items,raw)){results([]);status("Esta etiqueta fue retirada. Busca el producto actualizado.","error");return;}
    let variant=null,exact=null;
-   try{variant=C.variantFromCode(raw);exact=C.findCode(items,raw);
+   try{variant=C.variantFromCode(raw);exact=C.knownReference(items,raw);
     if(!exact&&raw){const L=window.EMILY_LOOKUP;if(L?.externalEligible(raw)){const matches=items.filter(x=>L.externalEligible(x.codigoQR||"")&&L.same(x.codigoQR,raw));if(matches.length>1)throw Error("Código ambiguo. Selecciona por SKU.");exact=matches[0];}}
    }catch(err){results([]);status(err.message,"error");return;}
    if(variant&&(!exact||!S.sizes(exact).includes(variant.talla||variant.size)||!S.colors(exact).includes(variant.color))){results([]);status("La variante del QR ya no existe.","error");return;}
@@ -60,7 +60,7 @@ window.STORE_POS=(()=>{
    $("posCart").innerHTML=cart.map((x,i)=>'<div class="pos-line"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.id)+' · '+esc(x.size)+' / '+esc(x.color)+'</small><small>'+x.qty+' × '+money(x.unit_price)+'</small></div><div><strong>'+money(x.qty*x.unit_price)+'</strong><button type="button" class="secondary" data-pos-remove="'+i+'">Quitar</button></div></div>').join("")||'<p class="small-help">No hay artículos agregados.</p>';
    $("posTotal").textContent=money(price());cash();avail();controls();
   }
-  function cash(){const isCash=$("posPayment").value==="cash";$("posCashWrap").hidden=!isCash;$("posChangeWrap").hidden=!isCash;$("posChange").textContent=money(Math.max(0,(cents($("posCash").value)-cents(price()))/100));}
+  function cash(){const isCash=$("posPayment").value==="cash";$("posCashWrap").hidden=!isCash;$("posChangeWrap").hidden=!isCash;$("posChange").textContent=money(Math.max(0,((cents($("posCash").value)||0)-cents(price()))/100));}
   async function refresh(){
    if(busy||pending||loading)return;loading=true;controls();status("Consultando el catálogo publicado…");
    try{const [state,drawer,offers]=await Promise.all([cloud.publicCatalog(),cloud.cashDashboard(0),cloud.publicPromotions()]);if(!Array.isArray(offers))throw Error("Promociones no disponibles.");rules=offers;shift=drawer?.active?.status==="open"?drawer.active.id:null;$("posShiftStatus").textContent=shift?"Caja abierta · Turno "+shift:"Caja cerrada. Abre caja para confirmar ventas.";if(!state.initialized||!Array.isArray(state.items))throw Error("Catálogo no publicado.");
@@ -76,15 +76,16 @@ window.STORE_POS=(()=>{
    if(busy||loading||pending)return;stop();const g=scanGen;
    try{
     if(!navigator.mediaDevices?.getUserMedia)throw Error("Cámara no disponible. Usa una foto o un lector externo.");
-    const decoder=await window.STORE_CODE_READER.create(),media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+    const media=await window.EMILY_MOBILE.camera();
     if(g!==scanGen||!dlg.open){media.getTracks().forEach(t=>t.stop());return;}
-    stream=media;$("posCameraArea").hidden=false;const video=$("posVideo");video.srcObject=stream;await video.play();status("Acerca la etiqueta a la cámara.");
+    stream=media;$("posCameraArea").hidden=false;const video=$("posVideo");await window.EMILY_MOBILE.play(video,stream);if(g!==scanGen||!dlg.open)return;const decoder=await window.STORE_CODE_READER.create();status("Acerca la etiqueta hasta que se vea nítida; mantén el teléfono quieto.");
     const read=async()=>{if(g!==scanGen)return;try{if(video.readyState>=2){const r=await decoder.detect(video);if(g!==scanGen)return;if(r.length){const raw=r[0].rawValue;stop();$("posSearch").value=raw;search(raw);return;}}}catch{stop();status("No se pudo leer con la cámara. Prueba una foto.","error");return;}scanTimer=setTimeout(read,180);};read();
-   }catch(err){if(g===scanGen){stop();status("No se pudo abrir la cámara. Comprueba permisos o usa una foto. "+err.message,"error");}}
+   }catch(err){if(g===scanGen){stop();status(window.EMILY_MOBILE.cameraError(err),"error");}}
   }
-  async function photo(file){stop();const g=scanGen;if(!file||pending||busy||loading)return;let url;
-   try{if(file.size>25000000)throw Error("La foto supera 25 MB.");url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();const d=await window.STORE_CODE_READER.create(),r=await d.detect(img,true);if(g!==scanGen||!dlg.open)return;if(!r.length)throw Error("No se encontró un código legible.");$("posSearch").value=r[0].rawValue;search(r[0].rawValue);}
-   catch(err){if(g===scanGen)status(err.message,"error");}finally{if(url)URL.revokeObjectURL(url);}
+  async function photo(file){stop();const g=scanGen;if(!file||pending||busy||loading)return;
+   status("Leyendo fotografía…");
+   try{const raw=await window.EMILY_MOBILE.photo(file);if(g!==scanGen||!dlg.open)return;$("posSearch").value=raw;search(raw);}
+   catch(err){if(g===scanGen)status(err.message,"error");}
   }
   function showReceipt(r){
    stop();
@@ -95,14 +96,14 @@ window.STORE_POS=(()=>{
   function forget(){pending=null;try{sessionStorage.removeItem(key);}catch{}}
   function restore(){try{const r=JSON.parse(sessionStorage.getItem(key)||"null");if(r&&r.p_request&&Array.isArray(r.p_lines)&&methods[r.p_payment]){pending=r;cart=r.p_lines;$("posPayment").value=r.p_payment;$("posCash").value=r.p_tendered??"";status("Hay una venta sin respuesta definitiva. Reintenta la misma operación para evitar duplicados.","error");}}catch{status("No se pudo leer la recuperación local.","error");}}
   async function confirm(){
-   if(busy||loading||hasChanges()){status("Publica o respalda los cambios pendientes primero.","error");return;}
+   if(busy||loading)return;if(hasChanges()){status("Publica o respalda los cambios pendientes primero.","error");return;}
    let body=pending;
    if(!body){
     if(demo||!shift||!cart.length)return;
     if(cart.some(x=>{const p=items.find(p=>p.id===x.id);return !p||promo(p).price!==x.unit_price;})){status("El precio o promoción cambió. Retira las líneas afectadas y agrégalas nuevamente.","error");return;}
-    const method=$("posPayment").value,raw=$("posCash").value,received=method==="cash"?Number(raw):null;
+    const method=$("posPayment").value,raw=$("posCash").value,received=method==="cash"?decimal(raw):null;
     if(method==="cash"&&(!raw||!Number.isFinite(received)||received<price()||Math.abs(received*100-cents(received))>0.00001)){status("Ingresa el efectivo recibido, suficiente para cubrir el total.","error");return;}
-    if(!window.confirm("¿Registrar venta real por "+money(price())+"? Se descontarán las unidades del catálogo publicado. Confirma solo si el cobro y la entrega ya están acordados."))return;
+    busy=true;controls();const accepted=await window.EMILY_MOBILE.confirm("¿Registrar venta real por "+money(price())+"? Se descontarán las unidades del catálogo publicado. Confirma solo si el cobro y la entrega ya están acordados.");busy=false;controls();if(!accepted)return;
     body={p_request:crypto.randomUUID(),p_lines:cart.map(x=>({...x})),p_payment:method,p_tendered:received,p_shift:shift};
     try{savePending(body);}catch{status("No se pudo guardar la referencia de recuperación. Habilita el almacenamiento de sesión e intenta de nuevo.","error");return;}
    }
@@ -127,8 +128,8 @@ window.STORE_POS=(()=>{
   $("posOpen").onclick=()=>{if(dlg.open)return;dlg.showModal();$("posSale").hidden=false;$("posReceipt").hidden=true;restore();render();if(!pending)refresh();offset=0;loadHistory();};
   $("posGoCash").onclick=()=>{if(!busy&&!pending){dlg.close();$("cashOpen").click();}};
   $("posClose").onclick=()=>{if(!busy)dlg.close();};dlg.addEventListener("cancel",e=>{if(busy)e.preventDefault();});dlg.addEventListener("close",stop);
-  $("posSearchForm").onsubmit=e=>{e.preventDefault();search($("posSearch").value);};$("posRefresh").onclick=refresh;
-  $("posProduct").onchange=()=>variants();$("posSize").onchange=avail;$("posColor").onchange=avail;$("posCamera").onclick=camera;$("posStop").onclick=stop;$("posPhoto").onchange=e=>{photo(e.target.files[0]);e.target.value="";};
+  $("posSearchForm").onsubmit=e=>{e.preventDefault();search($("posSearch").value);};window.EMILY_MOBILE.connectPaste($("posSearch"),search);$("posRefresh").onclick=refresh;
+  $("posProduct").onchange=()=>variants();$("posSize").onchange=avail;$("posColor").onchange=avail;$("posCamera").onclick=camera;$("posStop").onclick=stop;for(const [button,input] of [["posPhotoButton","posPhoto"],["posCaptureButton","posCapture"]]){$(button).onclick=()=>$(input).click();$(input).onchange=e=>{photo(e.target.files[0]);e.target.value="";};}document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)stop();});
   $("posAdd").onsubmit=e=>{e.preventDefault();if(pending||busy||loading)return;const p=selected(),s=$("posSize").value,c=$("posColor").value,q=Number($("posQty").value);
    if(!p||!s||!c||!Number.isInteger(q)||q<1||q>S.remaining(p,cart,s,c)){status("Selecciona una combinación y cantidad disponible.","error");return;}
    const existing=cart.find(x=>x.id===p.id&&x.size===s&&x.color===c);

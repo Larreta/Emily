@@ -48,6 +48,7 @@ window.STORE_ORDERS_ADMIN=(()=>{
     $("ordersPage").textContent=total?(offset+1)+"–"+Math.min(offset+30,total)+" de "+total+" pedidos":"0 pedidos";
     $("ordersPrev").disabled=offset===0;$("ordersNext").disabled=offset+30>=total;
     if(!keepStatus)status("Pedidos actualizados.");
+    if(cloud.accessRole?.()==="admin"){const el=$("orderEmailSummary");el.hidden=false;el.textContent="Consultando avisos de correo…";cloud.orderEmailSummary().then(r=>{if(g!==generation)return;el.textContent=r&&Number.isFinite(r.pending)?"Avisos por correo: "+r.sent+" aceptados por el servidor · "+r.pending+" pendientes · "+r.failed+" con error. Los pedidos quedan registrados aunque un aviso falle.":"El estado de avisos por correo aún no está disponible.";}).catch(()=>{if(g===generation)el.textContent="El estado de avisos por correo aún no está disponible. Los pedidos están registrados en Emily.";});}
    }catch(err){if(g===generation){list.textContent="";status(err.message,"error");}}
    finally{if(g===generation)$("ordersReload").disabled=false;}
   }
@@ -104,8 +105,7 @@ window.STORE_ORDERS_ADMIN=(()=>{
    if(["confirm","return"].includes(action)&&hasChanges()){status("Primero publica o respalda los cambios pendientes del inventario. No se modificó el pedido.","error");return;}
    if(action==="return"){openReturn(o);return;}
    const prompt={confirm:"¿Confirmar la venta "+number(o.id)+" por "+money(o.total)+"? Se descontarán las unidades del inventario publicado. Confirma solo una venta acordada y NO vuelvas a usar Venta − para este pedido.",cancel:"¿Cancelar esta solicitud sin descontar existencias?",ship:"¿Marcar el pedido como enviado?",deliver:"¿Marcar el pedido como entregado?"}[action];
-   if(!prompt||!window.confirm(prompt))return;
-   busy=true;
+   if(!prompt)return;busy=true;const accepted=await window.EMILY_MOBILE.confirm(prompt);if(!accepted){busy=false;return;}
    const controls=[...dialog.querySelectorAll("button,input,select")].map(el=>[el,el.disabled]);controls.forEach(([el])=>el.disabled=true);
    status("Guardando operación…");
    try{

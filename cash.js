@@ -1,7 +1,7 @@
 "use strict";
 window.STORE_CASH=(()=>{
  const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[x]);
- const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(v)||0),cents=v=>Math.round(Number(v)*100);
+ const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(v)||0),decimal=window.EMILY_MOBILE.amount,cents=v=>Math.round(decimal(v)*100);
  const date=v=>v?new Intl.DateTimeFormat("es-EC",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Guayaquil"}).format(new Date(v)):"";
  const number=id=>"CAJ-"+String(id).padStart(6,"0"),ped=id=>"PED-"+String(id).padStart(6,"0");
  const legacyKey="emily_cash_pending_v9",methods={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"},kinds={sale:"Venta",refund:"Devolución",deposit:"Ingreso manual",withdraw:"Retiro manual"};
@@ -21,6 +21,7 @@ window.STORE_CASH=(()=>{
    }
   }catch{}
 
+  const sessionKey=key+":"+(cloud.accountId?.()||"legacy");try{if(cloud.accessRole?.()==="admin"&&!sessionStorage.getItem(sessionKey)&&sessionStorage.getItem(key)){sessionStorage.setItem(sessionKey,sessionStorage.getItem(key));sessionStorage.removeItem(key);}}catch{}
   let active=null,history=[],historyOffset=0,historyTotal=0,detailId=null,entryOffset=0,entryTotal=0,mode=null,formShift=null,formRevision=null,formExpected=0,pending=null,busy=false,loading=false,loaded=false,gen=0;
   const status=(v,kind="")=>{$("cashStatus").textContent=v;$("cashStatus").className="status "+kind;};
   const card=(label,value)=>'<div class="cash-metric"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>';
@@ -62,17 +63,17 @@ window.STORE_CASH=(()=>{
   function diff(){
    if(mode!=="close")return;
    const raw=$("cashAmount").value,delta=(cents(raw)-cents(formExpected))/100;
-   $("cashDifference").textContent=raw?diffText(delta):"Ingresa el efectivo contado.";
-   $("cashReason").required=!!raw&&delta!==0;
+   $("cashDifference").textContent=raw&&Number.isFinite(delta)?diffText(delta):"Ingresa el efectivo contado (ej. 12,50).";
+   $("cashReason").required=!!raw&&Number.isFinite(delta)&&delta!==0;
   }
   function edit(k){
    if(busy||loading||pending||!loaded||!config[k]||(k==="open"?!!active:!active))return;
    mode=k;formShift=active?.id??null;formRevision=active?.revision??null;formExpected=Number(active?.expected||0);
    const [title,label,help]=config[k];$("cashFormTitle").textContent=title;$("cashAmountLabel").textContent=label;$("cashFormHelp").textContent=help;
-   $("cashAmount").value="";$("cashAmount").min=["deposit","withdraw"].includes(k)?".01":"0";$("cashReason").value="";$("cashReason").required=["deposit","withdraw"].includes(k);$("cashDifference").hidden=k!=="close";$("cashForm").hidden=false;diff();$("cashAmount").focus();
+   $("cashAmount").value="";$("cashAmount").min=["deposit","withdraw"].includes(k)?".01":"0";$("cashReason").value="";$("cashReason").required=["deposit","withdraw"].includes(k);$("cashDifference").hidden=k!=="close";$("cashForm").hidden=false;diff();$("cashAmount").focus();$("cashForm").scrollIntoView({block:"start",behavior:"auto"});
   }
-  function forget(){pending=null;try{sessionStorage.removeItem(key);}catch{}}
-  function restore(){try{const x=JSON.parse(sessionStorage.getItem(key)||"null");if(x?.p_request&&config[x.p_action]&&x.p_data)pending=x;}catch{}}
+  function forget(){pending=null;try{sessionStorage.removeItem(sessionKey);}catch{}}
+  function restore(){try{const x=JSON.parse(sessionStorage.getItem(sessionKey)||"null");if(x?.p_request&&config[x.p_action]&&x.p_data)pending=x;}catch{}}
   function showDetail(id,reset=true){
    if(busy||pending)return;detailId=id;if(reset)entryOffset=0;closeForm();$("cashDetail").hidden=false;$("cashCurrent").hidden=true;$("cashHistorySection").hidden=true;dlg.scrollTop=0;loadDetail();
   }
@@ -97,14 +98,14 @@ window.STORE_CASH=(()=>{
    }catch(e){if(e.cashRejected){forget();closeForm();busy=false;status(e.message+" No se guardó una nueva operación. Revisa el turno actualizado.","error");await load(true);}else status(e.message+" No crees una operación nueva; reintenta la misma referencia.","error");}
    finally{busy=false;lock();}
   }
-  $("cashForm").onsubmit=e=>{
+  $("cashForm").onsubmit=async e=>{
    e.preventDefault();if(!mode||busy||loading||pending||!loaded)return;
-   const raw=$("cashAmount").value,amount=Number(raw),reason=$("cashReason").value.trim();
-   if(!raw||!Number.isFinite(amount)||amount<0||Math.abs(amount*100-cents(amount))>.00001||(["deposit","withdraw"].includes(mode)&&(!reason||amount<=0))){status("Completa el importe y el motivo requeridos.","error");return;}
+   const raw=$("cashAmount").value,amount=decimal(raw),reason=$("cashReason").value.trim();
+   if(!raw||!Number.isFinite(amount)||amount<0||amount>999999999.99||Math.abs(amount*100-cents(amount))>.00001||(["deposit","withdraw"].includes(mode)&&(!reason||amount<=0))){status("Completa el importe y el motivo requeridos.","error");return;}
    if(mode==="close"&&cents(amount)!==cents(formExpected)&&!reason){status("Indica un motivo para la diferencia.","error");return;}
-   if(!window.confirm(config[mode][0]+" por "+money(amount)+(mode==="close"?" ("+diffText((cents(amount)-cents(formExpected))/100)+"). El cierre no podrá modificarse.":"")+" ¿Confirmar?"))return;
+   busy=true;lock();const accepted=await window.EMILY_MOBILE.confirm(config[mode][0]+" por "+money(amount)+(mode==="close"?" ("+diffText((cents(amount)-cents(formExpected))/100)+"). El cierre no podrá modificarse.":"")+" ¿Confirmar?");busy=false;lock();if(!accepted)return;
    const body={p_request:crypto.randomUUID(),p_action:mode,p_data:{amount,reason,...(mode==="open"?{}:{shift:formShift,revision:formRevision})}};
-   try{sessionStorage.setItem(key,JSON.stringify(body));pending=body;}catch{status("No se pudo guardar la referencia de recuperación. Habilita el almacenamiento de sesión.","error");return;}
+   try{sessionStorage.setItem(sessionKey,JSON.stringify(body));pending=body;}catch{status("No se pudo guardar la referencia de recuperación. Habilita el almacenamiento de sesión.","error");return;}
    run();
   };
   $("cashAmount").oninput=diff;$("cashRetry").onclick=run;$("cashCancel").onclick=closeForm;
