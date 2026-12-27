@@ -205,6 +205,7 @@ if(online&&isAdmin&&window.STORE_ROLES)window.STORE_ROLES.init(window.EMILY_CLOU
 if(online&&isAdmin&&window.STORE_QUOTES)window.STORE_QUOTES.init(window.EMILY_CLOUD,()=>dirty);
 if(online&&isAdmin&&window.STORE_PROMOTIONS)window.STORE_PROMOTIONS.init(window.EMILY_CLOUD,()=>dirty);
 if(online&&isAdmin&&window.STORE_ACTIVITY)window.STORE_ACTIVITY.init(window.EMILY_CLOUD);
+if(online&&isAdmin&&window.STORE_OPERATIONS_RESET)window.STORE_OPERATIONS_RESET.init(window.EMILY_CLOUD,()=>dirty);
 if(online&&isAdmin&&window.STORE_BACKUP)window.STORE_BACKUP.init(window.EMILY_CLOUD,()=>dirty);
 if(online&&canCash&&window.STORE_CASH)window.STORE_CASH.init(window.EMILY_CLOUD,()=>dirty,refreshPublishedInventory);
 if(online&&canCash&&window.STORE_POS)window.STORE_POS.init({cloud:window.EMILY_CLOUD,hasChanges:()=>dirty,refreshInventory:refreshPublishedInventory});

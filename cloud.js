@@ -35,9 +35,9 @@ window.EMILY_CLOUD=(()=>{
       if(path==="/functions/v1/emily-staff-invite"&&typeof data.error==="string"&&data.error.length<300)throw Error(data.error);
       if((path.includes("/rpc/emily_staff_")||path.includes("/rpc/emily_publish"))&&code==="P0001"&&typeof data.message==="string")throw Error(data.message);
       if((path.includes("/rpc/emily_pos_")||path.includes("/rpc/emily_cash_")) && code==="P0001" && typeof data.message==="string"){const err=Error(data.message);err.posRejected=true;err.cashRejected=true;throw err;}
-      if(path.includes("_order")||path.includes("_orders")){
+      if(path.includes("_order")||path.includes("_orders")||path.includes("emily_operations_reset_")){
         if(code==="P0001"&&typeof data.message==="string")throw Error(data.message);
-        if(code==="PGRST202"||res.status===404)throw Error("El módulo de pedidos aún no está activado. Ejecuta su SQL en Supabase.");
+        if(code==="PGRST202"||res.status===404)throw Error(path.includes("emily_operations_reset_")?"El reinicio de operaciones todavía no está activado.": "El módulo de pedidos aún no está activado. Ejecuta su SQL en Supabase.");
       }
       if(code==="40001")throw Error("Otra sesión publicó cambios primero. Exporta tu trabajo y vuelve a cargar el catálogo antes de continuar.");
       if(res.status===401||res.status===403)throw Error("Acceso no autorizado o sesión caducada.");
@@ -189,6 +189,10 @@ window.EMILY_CLOUD=(()=>{
   const cashArchiveTest=body=>orderRpc("cash_archive_test",body,true);
   const cashTestHistory=()=>orderRpc("cash_test_history",{},true);
   const cashAction=body=>orderRpc("cash_action",body,true);
+  const resetPreview=()=>orderRpc("operations_reset_preview",{},true);
+  const resetApply=body=>orderRpc("operations_reset_apply",body,true);
+  const resetHistory=()=>orderRpc("operations_reset_history",{},true);
+  const resetDownload=id=>orderRpc("operations_reset_download",{p_id:id},true);
   const backupSnapshot=()=>orderRpc("backup_snapshot",{},true);
   const activityList=(from,to,kind,search,offset)=>orderRpc("activity_list",{p_from:from,p_to:to,p_kind:kind,p_search:search,p_offset:offset},true);
   const staffList=offset=>orderRpc("staff_list",{p_offset:offset},true);
@@ -202,5 +206,5 @@ window.EMILY_CLOUD=(()=>{
   }
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();
