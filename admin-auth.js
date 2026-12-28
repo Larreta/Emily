@@ -2,7 +2,17 @@
 (()=>{
   const $=id=>document.getElementById(id),cloud=window.EMILY_CLOUD;
   const form=$("adminLogin"),email=$("adminEmail"),password=$("adminPassword"),submit=$("adminLoginSubmit"),status=$("loginStatus");
-  let controller=null,busy=false;
+  let controller=null,busy=false,adminNavUntil=0;
+  // Only a short-lived display preference; never an authentication token.
+  const adminNavKey="emily-admin-nav-until";
+  function clearAdminNav(){try{sessionStorage.removeItem(adminNavKey);}catch{}}
+  clearAdminNav();
+  const storeLink=document.querySelector(".admin-nav .inv-link");
+  storeLink?.addEventListener("click",()=>{
+    clearAdminNav();
+    if(cloud.accessRole()!=="admin"||adminNavUntil<=Date.now())return;
+    try{sessionStorage.setItem(adminNavKey,String(adminNavUntil));}catch{}
+  });
   const notice=(message,error=false)=>{status.textContent=message;status.classList.toggle("error",error);};
   function trustedSite(){
     if(location.protocol!=="https:"||/(^|\.)github\.io$/i.test(location.hostname))return false;
@@ -27,10 +37,12 @@
       if(data.initialized)window.PRODUCTOS=data.items;
       controller=window.EMILY_INIT_INVENTORY({online:true,version:data.version,demo:data.initialized?data.demo:true,publish:cloud.publish,role:account.role});
       window.STORE_ROLES.apply(account.role);
+      adminNavUntil=account.role==="admin"?account.expires:0;
       $("adminAccount").textContent="Sesión de "+account.email+" · "+window.STORE_ROLES.label(account.role);
       $("loginPanel").hidden=true;$("adminMain").hidden=false;$("logoutAdmin").hidden=false;
       // No browser-stored password or access token; the session ends on reload.
       setTimeout(()=>{
+        adminNavUntil=0;clearAdminNav();
         $("publishOnline").disabled=true;
         $("status").textContent="Sesión caducada. Vuelve a iniciar sesión para continuar.";
         $("status").className="status error";
@@ -41,6 +53,7 @@
   $("logoutAdmin").addEventListener("click",async()=>{
     if(controller?.hasChanges()&&!window.confirm("Hay cambios sin publicar. ¿Salir y descartarlos?"))return;
     controller?.discardChanges();
+    adminNavUntil=0;clearAdminNav();
     $("logoutAdmin").disabled=true;$("adminMain").hidden=true;
     await cloud.signOut();location.replace("admin.html");
   });
