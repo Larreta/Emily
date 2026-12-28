@@ -32,9 +32,34 @@ window.STORE_POS=(()=>{
   const price=()=>cart.reduce((n,x)=>n+cents(x.unit_price)*x.qty,0)/100;
   const selected=()=>items.find(x=>x.id===$("posProduct").value);
   const options=(el,values,placeholder,chosen="")=>{el.innerHTML='<option value="">'+esc(placeholder)+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");el.value=values.includes(chosen)?chosen:values.length===1?values[0]:"";};
+  // Cliente voluntario: no altera el flujo de venta anónima, ni autoriza publicidad.
+  let useCustomer=false,lookupBusy=false,lookupGen=0,matchedContact=false;
+  const customerPanel=document.createElement("section");customerPanel.className="pos-cart";
+  customerPanel.innerHTML='<h3>Cliente (opcional)</h3><button class="secondary" type="button" id="posCustomerToggle" aria-expanded="false" aria-controls="posCustomerFields">Asociar cliente</button><div id="posCustomerFields" hidden><p class="small-help">Introduce el mismo correo y teléfono con los que se registró el cliente. Puedes buscar su ficha o completar los datos para registrarlo con esta venta.</p><div class="pos-fields"><label>Correo electrónico<input id="posCustomerEmail" type="email" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Teléfono<input id="posCustomerPhone" type="tel" maxlength="30" autocomplete="off"></label><button class="secondary pos-wide" type="button" id="posCustomerFind">Buscar cliente existente</button><label class="pos-wide">Nombre y apellido<input id="posCustomerName" maxlength="100" autocomplete="off"></label><label class="pos-wide">Ciudad<input id="posCustomerCity" maxlength="100" autocomplete="off"></label></div><label style="display:flex;align-items:flex-start;gap:10px;margin-top:12px;min-height:44px"><input type="checkbox" id="posCustomerConsent" style="width:20px;height:20px;flex:none"> El cliente autorizó usar sus datos para gestionar esta compra. Esto no autoriza publicidad.</label><p id="posCustomerStatus" class="small-help" role="status" aria-live="polite"></p></div>';
+  $("posCart").closest("section").after(customerPanel);
+  const customerNotice=(msg,error=false)=>{$("posCustomerStatus").textContent=msg;$("posCustomerStatus").className=error?"status error":"small-help";};
+  function customerMode(active,draft=null){
+   useCustomer=active;lookupGen++;lookupBusy=false;matchedContact=false;
+   $("posCustomerFields").hidden=!active;$("posCustomerToggle").textContent=active?"Quitar cliente / venta anónima":"Asociar cliente";$("posCustomerToggle").setAttribute("aria-expanded",String(active));
+   if(!active||draft){for(const [id,k] of [["posCustomerEmail","email"],["posCustomerPhone","phone"],["posCustomerName","name"],["posCustomerCity","city"]])$(id).value=draft?.[k]||"";$("posCustomerConsent").checked=Boolean(draft?.consent);}
+   customerNotice("");
+  }
+  function contactIdentity(){const e=$("posCustomerEmail"),p=$("posCustomerPhone").value.trim(),email=e.value.trim().toLowerCase(),phone=p.replace(/[^0-9]/g,"");if(!email||!e.checkValidity()||email.length>120||phone.length<7||phone.length>20||!/^[-+0-9().\s]+$/.test(p))throw Error("Escribe el correo y teléfono válidos del cliente.");return {email,phone};}
+  function customerForSale(){if(!useCustomer)return null;const data=contactIdentity(),name=$("posCustomerName").value.trim(),city=$("posCustomerCity").value.trim();if(!name||!city)throw Error("Completa el nombre y ciudad del cliente.");if(!$("posCustomerConsent").checked)throw Error("Confirma la autorización del cliente para registrar sus datos.");return {...data,name,city,consent:true};}
+  $("posCustomerToggle").onclick=()=>{if(busy||pending||loading)return;customerMode(!useCustomer);controls();if(useCustomer)$("posCustomerEmail").focus();};
+  for(const id of ["posCustomerEmail","posCustomerPhone"]){$(id).addEventListener("input",()=>{lookupGen++;lookupBusy=false;if(matchedContact){$("posCustomerName").value="";$("posCustomerCity").value="";matchedContact=false;}customerNotice("");controls();});}
+  $("posCustomerFind").onclick=async()=>{
+   if(busy||pending||loading||lookupBusy||!useCustomer)return;let contact;try{contact=contactIdentity();}catch(e){customerNotice(e.message,true);return;}
+   if(!$("posCustomerConsent").checked){customerNotice("Primero confirma que el cliente autorizó usar sus datos para esta compra.",true);return;}
+   const g=++lookupGen;lookupBusy=true;controls();customerNotice("Buscando coincidencia exacta…");
+   try{const r=await cloud.posFindCustomer(contact.email,contact.phone);if(g!==lookupGen||!useCustomer||!dlg.open)return;if(r?.found===true&&r.customer){$("posCustomerName").value=r.customer.name||"";$("posCustomerCity").value=r.customer.city||"";matchedContact=true;customerNotice("Cliente encontrado. Verifica sus datos; la compra se asociará a esta ficha.");}else if(r?.found===false){customerNotice("No hay una ficha con esos datos. Completa el nombre y la ciudad para registrarlo al confirmar la venta.");}else throw Error("No se pudo verificar la respuesta del servidor.");}
+   catch(e){if(g===lookupGen)customerNotice(e.message||"No se pudo consultar el cliente.",true);}
+   finally{if(g===lookupGen){lookupBusy=false;controls();}}
+  };
   const controls=()=>{const locked=busy||!!pending||loading;
    for(const el of $("posSale").querySelectorAll("input,select,button"))el.disabled=locked;
-   $("posConfirm").disabled=busy||loading||(!pending&&(demo||!shift||!cart.length||hasChanges()));
+   $("posCustomerFind").disabled=locked||lookupBusy;
+   $("posConfirm").disabled=busy||loading||lookupBusy||(!pending&&(demo||!shift||!cart.length||hasChanges()));
    $("posConfirm").title=demo?"Catálogo de ejemplo":!shift?"Abre caja primero":!cart.length?"Agrega un producto":hasChanges()?"Publica los cambios pendientes":"";$("posConfirm").textContent=pending?"Reintentar la misma venta":"Confirmar venta";
    $("posClose").disabled=busy;
    $("posPhoto").disabled=$("posCapture").disabled=locked;$("posGoCash").disabled=busy||!!pending;
@@ -110,28 +135,29 @@ window.STORE_POS=(()=>{
    stop();
    $("posSale").hidden=true;$("posReceipt").hidden=false;dlg.scrollTop=0;
    $("posCorrect").hidden=r.status==="returned";$("posCorrect").onclick=()=>{if(busy||pending)return;dlg.close();$("ordersSearch").value=number(r.id);$("ordersFilter").value="all";$("ordersOpen").click();};
-   $("posReceiptContent").innerHTML='<div class="pos-ticket"><h2>Emily</h2><p>Comprobante interno de venta</p><strong>'+esc(number(r.id))+'</strong><p>'+esc(date(r.created_at))+' · '+(r.status==="returned"?"DEVUELTO":"Venta en local")+'</p>'+r.lines.map(x=>'<div class="pos-ticket-line"><span>'+esc(x.name)+'<small>'+esc(x.size)+' / '+esc(x.color)+' · '+x.qty+' × '+money(x.unit_price)+'</small></span><strong>'+money(x.qty*x.unit_price)+'</strong></div>').join("")+'<div class="pos-total"><span>Total</span><strong>'+money(r.total)+'</strong></div><p>Pago: '+esc(methods[r.payment]||r.payment)+'</p>'+(r.payment==="cash"?'<p>Recibido: '+money(r.tendered)+' · Cambio: '+money(r.change)+'</p>':"")+'<p class="small-help">No es factura ni comprobante tributario. No acredita un cobro electrónico.</p></div>';
+   $("posReceiptContent").innerHTML='<div class="pos-ticket"><h2>Emily</h2><p>Comprobante interno de venta</p><strong>'+esc(number(r.id))+'</strong><p>'+esc(date(r.created_at))+' · '+(r.status==="returned"?"DEVUELTO":"Venta en local")+'</p>'+(r.customer_name?'<p>Cliente: '+esc(r.customer_name)+'</p>':"")+r.lines.map(x=>'<div class="pos-ticket-line"><span>'+esc(x.name)+'<small>'+esc(x.size)+' / '+esc(x.color)+' · '+x.qty+' × '+money(x.unit_price)+'</small></span><strong>'+money(x.qty*x.unit_price)+'</strong></div>').join("")+'<div class="pos-total"><span>Total</span><strong>'+money(r.total)+'</strong></div><p>Pago: '+esc(methods[r.payment]||r.payment)+'</p>'+(r.payment==="cash"?'<p>Recibido: '+money(r.tendered)+' · Cambio: '+money(r.change)+'</p>':"")+'<p class="small-help">No es factura ni comprobante tributario. No acredita un cobro electrónico.</p></div>';
   }
   function savePending(body){sessionStorage.setItem(key,JSON.stringify(body));pending=body;}
   function forget(){pending=null;try{sessionStorage.removeItem(key);}catch{}}
-  function restore(){try{const r=JSON.parse(sessionStorage.getItem(key)||"null");if(r&&r.p_request&&Array.isArray(r.p_lines)&&methods[r.p_payment]){pending=r;cart=r.p_lines;$("posPayment").value=r.p_payment;$("posCash").value=r.p_tendered??"";status("Hay una venta sin respuesta definitiva. Reintenta la misma operación para evitar duplicados.","error");}}catch{status("No se pudo leer la recuperación local.","error");}}
+  function restore(){try{const r=JSON.parse(sessionStorage.getItem(key)||"null");if(r&&r.p_request&&Array.isArray(r.p_lines)&&methods[r.p_payment]){pending=r;cart=r.p_lines;customerMode(Boolean(r.p_customer),r.p_customer||null);$("posPayment").value=r.p_payment;$("posCash").value=r.p_tendered??"";status("Hay una venta sin respuesta definitiva. Reintenta la misma operación para evitar duplicados.","error");}}catch{status("No se pudo leer la recuperación local.","error");}}
   async function confirm(){
-   if(busy||loading)return;if(hasChanges()){status("Publica o respalda los cambios pendientes primero.","error");return;}
+   if(busy||loading||lookupBusy)return;if(hasChanges()){status("Publica o respalda los cambios pendientes primero.","error");return;}
    let body=pending;
    if(!body){
     if(demo||!shift||!cart.length)return;
     if(cart.some(x=>{const p=items.find(p=>p.id===x.id);return !p||promo(p).price!==x.unit_price;})){status("El precio o promoción cambió. Retira las líneas afectadas y agrégalas nuevamente.","error");return;}
     const method=$("posPayment").value,raw=$("posCash").value,received=method==="cash"?decimal(raw):null;
     if(method==="cash"&&(!raw||!Number.isFinite(received)||received<price()||Math.abs(received*100-cents(received))>0.00001)){status("Ingresa el efectivo recibido, suficiente para cubrir el total.","error");return;}
-    busy=true;controls();const accepted=await window.EMILY_MOBILE.confirm("¿Registrar venta real por "+money(price())+"? Se descontarán las unidades del catálogo publicado. Confirma solo si el cobro y la entrega ya están acordados.");busy=false;controls();if(!accepted)return;
-    body={p_request:crypto.randomUUID(),p_lines:cart.map(x=>({...x})),p_payment:method,p_tendered:received,p_shift:shift};
+    let customer;try{customer=customerForSale();}catch(e){customerNotice(e.message,true);$("posCustomerFields").scrollIntoView({block:"nearest"});return;}
+    busy=true;controls();const accepted=await window.EMILY_MOBILE.confirm("¿Registrar venta real por "+money(price())+"? "+(customer?"Cliente: "+customer.name+". ":"")+"Se descontarán las unidades del catálogo publicado. Confirma solo si el cobro y la entrega ya están acordados.");busy=false;controls();if(!accepted)return;
+    body={p_request:crypto.randomUUID(),p_lines:cart.map(x=>({...x})),p_payment:method,p_tendered:received,p_shift:shift};if(customer)body.p_customer=customer;
     try{savePending(body);}catch{status("No se pudo guardar la referencia de recuperación. Habilita el almacenamiento de sesión e intenta de nuevo.","error");return;}
    }
    stop();busy=true;controls();status("Registrando la venta…");
    try{
     const r=await cloud.posRegister(body);
     if(!r||!r.id||!Array.isArray(r.lines)||!["delivered","returned"].includes(r.status))throw Error("Respuesta no confirmada.");
-    forget();cart=[];$("posCash").value="";showReceipt(r);
+    forget();cart=[];customerMode(false);$("posCash").value="";showReceipt(r);
     try{await refreshInventory();status(r.status==="returned"?"Esta venta ya fue devuelta. No se duplicó.":"Venta registrada. Stock actualizado.","success");}
     catch{status("Venta registrada. Recarga la administración antes de modificar el inventario; no repitas la venta.","error");}
     loadHistory();
@@ -161,7 +187,7 @@ window.STORE_POS=(()=>{
   }
   $("posAdd").onsubmit=e=>{e.preventDefault();if(addProduct(selected(),$("posSize").value,$("posColor").value,Number($("posQty").value))&&quickMode){$("posSearch").value="";focusScan();}};
   $("posCart").onclick=e=>{const b=e.target.closest("[data-pos-remove]");if(!b||pending||busy)return;cart.splice(Number(b.dataset.posRemove),1);render();};
-  $("posClear").onclick=()=>{if(pending||busy)return;cart=[];$("posCash").value="";render();status("Venta vacía. No se modificaron existencias.");};
+  $("posClear").onclick=()=>{if(pending||busy)return;cart=[];customerMode(false);$("posCash").value="";render();status("Venta vacía. No se modificaron existencias.");};
   $("posPayment").onchange=cash;$("posCash").oninput=cash;$("posConfirm").onclick=confirm;
   $("posHistoryReload").onclick=()=>{offset=0;loadHistory();};$("posPrev").onclick=()=>{offset=Math.max(0,offset-20);loadHistory();};$("posNext").onclick=()=>{if(offset+20<totalRows){offset+=20;loadHistory();}};
   $("posHistory").onclick=e=>{const b=e.target.closest("[data-pos-receipt]");if(!b||busy||pending)return;const r=history[Number(b.dataset.posReceipt)];if(r)showReceipt(r);};
