@@ -182,7 +182,8 @@ window.EMILY_CLOUD=(()=>{
   const crmList=(search,filter,offset,download=false)=>orderRpc("crm_list",{p_search:search,p_filter:filter,p_offset:offset,p_export:download},true);
   const crmHistory=(key,offset)=>orderRpc("crm_history",{p_key:key,p_offset:offset},true);
   const crmPermission=(body)=>orderRpc("crm_set_permission",body,true);
-  const posRegister=body=>orderRpc("cash_pos_register",body,true);
+  const posRegister=body=>orderRpc(body.p_customer?"cash_pos_register_customer":"cash_pos_register",body,true);
+  const posFindCustomer=(email,phone)=>orderRpc("cash_pos_find_customer",{p_email:email,p_phone:phone},true);
   const posHistory=offset=>orderRpc("pos_history",{p_offset:offset},true);
   const cashDashboard=offset=>orderRpc("cash_dashboard",{p_offset:offset},true);
   const cashDetail=(id,offset)=>orderRpc("cash_detail",{p_id:id,p_offset:offset},true);
@@ -206,5 +207,5 @@ window.EMILY_CLOUD=(()=>{
   }
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posFindCustomer,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();
