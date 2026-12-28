@@ -13,9 +13,6 @@ html.theme-loading body>:not(#themeBootStatus){visibility:hidden!important;point
 html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fixed;inset:0;place-content:center;justify-items:center;gap:8px;background:#F4F6F8;color:#334155;font:14px/1.4 system-ui,Arial,sans-serif;z-index:20000;pointer-events:none}
 #themeBootStatus strong{font:600 32px Georgia,serif;letter-spacing:.10em;color:#26313D}
 
-#trackingEntry{max-width:100%;padding:.75rem 1rem;text-align:center;background:var(--surface,#f8f6f2);border-bottom:1px solid #d9d2c8;display:flex;justify-content:center;align-items:center;gap:.55rem;flex-wrap:wrap}
-#trackingEntry a{font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:.4rem .25rem;display:inline-block;min-height:44px;align-content:center}
-#seguimiento{scroll-margin-top:7rem;padding-top:clamp(2rem,5vw,4rem);padding-bottom:clamp(2rem,5vw,4rem)}
 #trackingForm,#trackingReceipt{display:grid;gap:1rem;min-width:0;max-width:100%;box-sizing:border-box}
 #trackingForm label,#trackingReceipt label{display:grid;gap:.45rem;font-weight:600;min-width:0}
 #trackingForm input,#trackingReceipt input{width:100%;max-width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:.7rem;border:1px solid #aaa;border-radius:6px;background:var(--surface,#fff);color:inherit}
@@ -24,7 +21,15 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 #trackingReceipt[hidden],#trackingResult[hidden]{display:none!important}
 #trackingReceipt .btn,#trackingForm .btn{min-height:48px;white-space:normal;max-width:100%;width:100%;box-sizing:border-box}
 #trackingReceipt h3{margin:0}
-@media(max-width:700px){#trackingEntry{font-size:14px;padding:.35rem .75rem}#seguimiento{scroll-margin-top:6rem}#trackingForm,#trackingReceipt{gap:.8rem}}
+/* Seguimiento integrado en el menú, sin barra adicional. */
+.header .main-nav .tracking-nav{white-space:nowrap;color:var(--theme-brand-surface,var(--ink));}
+.header .main-nav .tracking-nav:hover{color:var(--theme-brand-surface,var(--ink));}
+#seguimiento{scroll-margin-top:1rem;padding-top:clamp(2rem,4vw,3.5rem);padding-bottom:clamp(2rem,4vw,3.5rem)}
+#seguimiento .order-intro p{max-width:34rem}
+#trackingForm{background:var(--theme-surface,var(--paper,#fff));border:1px solid var(--theme-border,var(--line));border-radius:var(--radius,6px);}
+#trackingForm input,#trackingReceipt input{border-color:var(--theme-control-border,var(--line));background:var(--theme-surface,var(--paper,#fff));color:var(--theme-on-surface,var(--ink));}
+@media(min-width:681px) and (max-width:960px){.header .header-inner{display:grid;grid-template-columns:1fr auto;height:auto;gap:0;min-height:64px}.header .header-actions{grid-column:2;grid-row:1;padding:8px 0;gap:12px}.header .main-nav{grid-column:1/-1;grid-row:2;justify-content:space-between;gap:12px;border-top:1px solid var(--line)}.header .main-nav a{display:flex;align-items:center;min-height:44px;padding:10px 2px}.header .main-nav a:after{bottom:6px}}
+@media(max-width:680px){.header .main-nav{gap:clamp(3px,1.5vw,10px);flex-wrap:nowrap;justify-content:space-between}.header .main-nav a{display:flex;align-items:center;min-height:44px;padding:8px 2px;white-space:nowrap}.header .main-nav .tracking-nav{font-size:inherit}#seguimiento{scroll-margin-top:.5rem}#trackingForm,#trackingReceipt{gap:.8rem}}
 #adminAccess[hidden]{display:none!important}
 </style>
 <script>
@@ -49,7 +54,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
     <div class="header-inner">
       <a class="wordmark brand" href="#inicio" aria-label="Inicio">Emily</a>
       <nav aria-label="Navegación principal" class="main-nav">
-        <a href="#inicio">Inicio</a><a href="#categorias">Catálogos</a><a href="#catalogo" data-gender="Mujer">Mujer</a><a href="#catalogo" data-gender="Hombre">Hombre</a>
+        <a href="#inicio">Inicio</a><a href="#categorias">Catálogos</a><a href="#catalogo" data-gender="Mujer">Mujer</a><a href="#catalogo" data-gender="Hombre">Hombre</a><a href="#seguimiento" class="tracking-nav" aria-label="Consultar mi pedido">Mi pedido</a>
       </nav>
       <div class="header-actions">
         <a href="admin.html" class="admin-access" id="adminAccess" hidden><span class="admin-lock" aria-hidden="true"></span><span>Administración</span></a>
@@ -58,7 +63,6 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
       </div>
     </div>
   </header>
-  <div id="trackingEntry"><a href="#seguimiento">Consultar mi pedido</a></div>
   <main id="inicio">
     <div id="qrNotice" class="content-width demo-note qr-notice" role="status" hidden></div>
     <section class="hero">
@@ -134,7 +138,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 
     <section id="seguimiento" class="order-section" aria-labelledby="trackingHeading">
       <div class="content-width order-grid">
-        <div class="order-intro"><span class="eyebrow">Seguimiento</span><h2 id="trackingHeading">Consultar mi pedido</h2><p>Conoce el estado de tu compra directamente en Emily: pendiente, confirmado, enviado o entregado.</p><p class="small muted">Usa el número y el código privado que aparece al registrar tu pedido. No necesitas iniciar sesión. Si no guardaste el código, contacta a la tienda.</p></div>
+        <div class="order-intro"><span class="eyebrow">Seguimiento</span><h2 id="trackingHeading">Consultar mi pedido</h2><p>Consulta el estado de tu compra en cualquier momento.</p><p class="small muted">Introduce el número de pedido y el código privado que recibiste. Si no guardaste el código, contacta a Emily.</p></div>
         <form id="trackingForm" class="order-form">
           <label for="trackingNumber">Número de pedido<input id="trackingNumber" type="text" maxlength="20" placeholder="Ej. PED-000123" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
           <label for="trackingCode">Código privado de seguimiento<input id="trackingCode" type="text" maxlength="36" placeholder="Pega tu código completo" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
@@ -163,14 +167,9 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   <noscript>Activa JavaScript para explorar el catálogo y preparar tu pedido.</noscript>
 <script>
 (function(){
-  var button=document.getElementById("adminAccess"),key="emily-admin-nav-until",timer;
-  function update(){
-    clearTimeout(timer);var until=0;
-    try{until=Number(sessionStorage.getItem(key));if(!Number.isFinite(until)||until<=Date.now()){sessionStorage.removeItem(key);until=0;}}catch{until=0;}
-    if(button)button.hidden=!until;
-    if(until)timer=setTimeout(update,Math.min(until-Date.now()+10,2147483647));
-  }
-  update();window.addEventListener("pageshow",update);window.addEventListener("focus",update);
+  // The administrator link is a navigation preference, not an authentication credential.
+  var button=document.getElementById("adminAccess");
+  if(button)button.hidden=new URLSearchParams(location.search).get("vista")!=="administrador";
 })();
 </script>
 </body>
