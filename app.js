@@ -192,16 +192,34 @@ function renderProducts(){
   $("shownCount").textContent="Viendo "+displayed.length+" de "+data.length+" modelos";
   $("products").innerHTML=displayed.map(p=>{
     const sold=S.remainingTotal(p,cart)===0;
-    return '<article class="product-card '+(sold?'sold-out':'')+'"><button class="photo-btn" data-product="'+e(p.id)+'" aria-label="Ver '+e(p.nombre)+'">'+photo(p)+(sold?'<span class="sold-banner">AGOTADO</span>':'')+'</button><div class="product-info"><div class="product-meta"><span>'+e(p.tipo||p.categoria)+'</span><span>'+e(p.publico)+'</span></div><h3>'+e(p.nombre)+'</h3><p class="model-ref">Ref. '+e(p.id)+'</p>'+stockBadge(p)+'<div class="card-bottom"><span class="product-price">'+priceMarkup(p)+'</span><button class="add-btn" data-product="'+e(p.id)+'" aria-label="'+(sold?'Agotado: ':'Elegir ')+e(p.nombre)+'" '+(sold?'disabled':'')+'>'+(sold?'Agotado':'Elegir <span aria-hidden="true">+</span>')+'</button></div></div></article>';
+    return '<article class="product-card '+(sold?'sold-out':'')+'"><button class="photo-btn" data-product="'+e(p.id)+'" aria-label="Ver '+e(p.nombre)+'">'+photo(p)+(sold?'<span class="sold-banner">AGOTADO</span>':'')+'</button><div class="product-info"><div class="product-meta"><span>'+e(p.tipo||p.categoria)+'</span><span>'+e(p.publico)+'</span></div><h3>'+e(p.nombre)+'</h3><p class="model-ref">Ref. '+e(p.id)+'</p>'+stockBadge(p)+'<div class="card-bottom"><span class="product-price">'+priceMarkup(p)+'</span><button class="add-btn" data-product="'+e(p.id)+'" aria-label="'+(sold?'Agotado: ':'Elegir ')+e(p.nombre)+'" '+(sold?'disabled':'')+'>'+(sold?'Agotado':'Elegir <span aria-hidden="true">+</span>')+'</button></div><button class="share-card-btn" type="button" data-share-product="'+e(p.id)+'" aria-label="Compartir '+e(p.nombre)+'">Compartir <span aria-hidden="true">↗</span></button></div></article>';
   }).join("");
   document.querySelectorAll("#genderFilters .chip").forEach(b=>{const active=b.dataset.gender===gender;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});
 }
-function showProduct(id,initialVariant=null){
+function productShareHTML(p,expanded){
+  // Always use the public storefront: never carry administrator or private order parameters.
+  let url;try{url=new URL(config.urlTiendaPublica);if(url.protocol!=="https:")return "";url.search="";url.hash="";url.searchParams.set("producto",p.id);}catch{return "";}
+  const link=url.href,title=p.nombre+" | "+config.nombre,message="Mira este producto de "+config.nombre+": "+p.nombre;
+  const wa="https://wa.me/?text="+encodeURIComponent(message+"\n"+link),fb="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(link);
+  return '<details class="product-share" id="productShare" '+(expanded?'open':'')+'><summary>Compartir producto</summary><div class="share-options"><a class="share-option" href="'+e(wa)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="share-option" href="'+e(fb)+'" target="_blank" rel="noopener noreferrer">Facebook</a>'+(typeof navigator.share==="function"?'<button class="share-option" type="button" id="nativeProductShare">Más opciones</button>':'')+'<button class="share-option" type="button" id="copyProductLink">Copiar enlace</button></div><input id="productShareLink" class="share-link" type="text" readonly aria-label="Enlace público del producto" value="'+e(link)+'" data-share-title="'+e(title)+'" data-share-text="'+e(message)+'" hidden><p class="share-feedback" id="productShareStatus" role="status" aria-live="polite" hidden></p></details>';
+}
+async function copyProductShare(){
+  const input=$("productShareLink"),status=$("productShareStatus");if(!input||!status)return;
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(input.value);}else{input.hidden=false;input.focus();input.select();input.setSelectionRange(0,input.value.length);if(!document.execCommand("copy"))throw Error();}status.textContent="Enlace copiado. Ya puedes pegarlo donde quieras.";}
+  catch{input.hidden=false;input.focus();input.select();input.setSelectionRange(0,input.value.length);status.textContent="Mantén pulsado el enlace o selecciónalo para copiarlo.";}
+  status.hidden=false;
+}
+async function nativeProductShare(){
+  const input=$("productShareLink");if(!input)return;
+  try{await navigator.share({title:input.dataset.shareTitle,text:input.dataset.shareText,url:input.value});}
+  catch(err){if(err?.name!=="AbortError")await copyProductShare();}
+}
+function showProduct(id,initialVariant=null,shareOpen=false){
   const p=byId[id];if(!p)return;
   const colorOptions=colors(p).map(c=>'<option value="'+e(c)+'">'+e(c)+'</option>').join("");
   const related=products.filter(item=>item.categoria===p.categoria&&item.id!==id).slice(0,4);
   const relatedHTML=related.length?'<section class="related-models"><div class="related-heading"><h3>Otros modelos de '+e(p.categoria.toLowerCase())+'</h3><button class="text-link" type="button" data-model-catalog="'+e(p.categoria)+'">Ver catálogo completo ↗</button></div><div class="related-grid">'+related.map(item=>'<button class="related-card" data-product="'+e(item.id)+'" type="button" aria-label="Ver modelo '+e(item.nombre)+'">'+photo(item)+'<strong>'+e(item.nombre)+'</strong><span>'+priceMarkup(item)+'</span>'+stockBadge(item)+'</button>').join("")+'</div></section>':"";
-  $("productDetail").innerHTML='<div class="detail-layout">'+photo(p)+'<div class="detail-copy"><span class="eyebrow">'+e(p.categoria)+' · '+e(p.publico)+'</span><h2 id="detailName">'+e(p.nombre)+'</h2><p class="model-ref">Referencia: '+e(p.id)+'</p><span class="product-price">'+priceMarkup(p)+'</span><p class="description">'+e(p.detalle)+'</p>'+(config.catalogoDemo?'<p class="demo-note">Producto de catálogo de ejemplo.</p>':'')+'<form id="addForm"><div class="stock-detail" id="stockDetail" role="status" aria-live="polite"></div><label>Color<select id="selectedColor">'+colorOptions+'</select></label><label>Talla<select id="selectedSize" required></select></label><label>Cantidad<input class="detail-quantity" id="selectedQuantity" type="number" min="1" max="99" step="1" value="1" required></label><button class="btn btn-dark" id="addProductButton" type="submit">Añadir a mi bolsa <span>+</span></button></form><p class="detail-note">Las existencias mostradas corresponden al último catálogo publicado. Tu solicitud no reserva unidades.</p></div></div>'+relatedHTML;
+  $("productDetail").innerHTML='<div class="detail-layout">'+photo(p)+'<div class="detail-copy"><span class="eyebrow">'+e(p.categoria)+' · '+e(p.publico)+'</span><h2 id="detailName">'+e(p.nombre)+'</h2><p class="model-ref">Referencia: '+e(p.id)+'</p><span class="product-price">'+priceMarkup(p)+'</span><p class="description">'+e(p.detalle)+'</p>'+productShareHTML(p,shareOpen)+(config.catalogoDemo?'<p class="demo-note">Producto de catálogo de ejemplo.</p>':'')+'<form id="addForm"><div class="stock-detail" id="stockDetail" role="status" aria-live="polite"></div><label>Color<select id="selectedColor">'+colorOptions+'</select></label><label>Talla<select id="selectedSize" required></select></label><label>Cantidad<input class="detail-quantity" id="selectedQuantity" type="number" min="1" max="99" step="1" value="1" required></label><button class="btn btn-dark" id="addProductButton" type="submit">Añadir a mi bolsa <span>+</span></button></form><p class="detail-note">Las existencias mostradas corresponden al último catálogo publicado. Tu solicitud no reserva unidades.</p></div></div>'+relatedHTML;
   function refreshSizes(scannedSize=null){
     const color=$("selectedColor").value||colors(p)[0];
     const previous=$("selectedSize").value;
@@ -254,6 +272,9 @@ function showProduct(id,initialVariant=null){
   });
   showDialog("productDialog");
   $("productDialog").scrollTop=0;
+  $("copyProductLink")?.addEventListener("click",copyProductShare);
+  $("nativeProductShare")?.addEventListener("click",nativeProductShare);
+  if(shareOpen&&$("productShare")){const summary=$("productShare").querySelector("summary");summary.focus({preventScroll:true});$("productShare").scrollIntoView({block:"nearest"});}
 }
 function renderCart(){
   $("cartCount").textContent=count();
@@ -272,6 +293,7 @@ function goToOrder(){closeDialog("cartDialog");$("pedido").scrollIntoView({behav
 document.addEventListener("click",event=>{
   const target=event.target.closest("button,a");if(!target)return;
   if(target.dataset.close){closeDialog(target.dataset.close);return;}
+  if(target.dataset.shareProduct){showProduct(target.dataset.shareProduct,null,true);return;}
   if(target.dataset.product){showProduct(target.dataset.product);return;}
   if(target.dataset.gender){event.preventDefault();filter(target.dataset.gender,target.closest("#genderFilters")?category:"Todos",!target.closest("#genderFilters"));return;}
   if(target.dataset.modelCatalog){closeDialog("productDialog");$("search").value="";modelType="Todos";filter("Todos",target.dataset.modelCatalog);return;}
