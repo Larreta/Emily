@@ -25,6 +25,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 #trackingReceipt .btn,#trackingForm .btn{min-height:48px;white-space:normal;max-width:100%;width:100%;box-sizing:border-box}
 #trackingReceipt h3{margin:0}
 @media(max-width:700px){#trackingEntry{font-size:14px;padding:.35rem .75rem}#seguimiento{scroll-margin-top:6rem}#trackingForm,#trackingReceipt{gap:.8rem}}
+#adminAccess[hidden]{display:none!important}
 </style>
 <script>
 (function(){
@@ -51,7 +52,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
         <a href="#inicio">Inicio</a><a href="#categorias">Catálogos</a><a href="#catalogo" data-gender="Mujer">Mujer</a><a href="#catalogo" data-gender="Hombre">Hombre</a>
       </nav>
       <div class="header-actions">
-        <a href="admin.html" class="admin-access" id="adminAccess"><span class="admin-lock" aria-hidden="true"></span><span>Administración</span></a>
+        <a href="admin.html" class="admin-access" id="adminAccess" hidden><span class="admin-lock" aria-hidden="true"></span><span>Administración</span></a>
         <button class="icon-button" id="searchButton" aria-label="Buscar productos"><span class="icon-search"></span></button>
         <button class="bag-button" id="openCart" aria-label="Abrir bolsa de compra"><span class="icon-bag"></span><span class="bag-label">Mi bolsa</span><span class="bag-count" id="cartCount">0</span></button>
       </div>
@@ -160,5 +161,17 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <noscript>Activa JavaScript para explorar el catálogo y preparar tu pedido.</noscript>
+<script>
+(function(){
+  var button=document.getElementById("adminAccess"),key="emily-admin-nav-until",timer;
+  function update(){
+    clearTimeout(timer);var until=0;
+    try{until=Number(sessionStorage.getItem(key));if(!Number.isFinite(until)||until<=Date.now()){sessionStorage.removeItem(key);until=0;}}catch{until=0;}
+    if(button)button.hidden=!until;
+    if(until)timer=setTimeout(update,Math.min(until-Date.now()+10,2147483647));
+  }
+  update();window.addEventListener("pageshow",update);window.addEventListener("focus",update);
+})();
+</script>
 </body>
 </html>
