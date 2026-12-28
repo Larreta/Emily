@@ -33,7 +33,7 @@ window.EMILY_CLOUD=(()=>{
       };
       if(messages[code])throw Error(messages[code]);
       if(path==="/functions/v1/emily-staff-invite"&&typeof data.error==="string"&&data.error.length<300)throw Error(data.error);
-      if((path.includes("/rpc/emily_staff_")||path.includes("/rpc/emily_publish"))&&code==="P0001"&&typeof data.message==="string")throw Error(data.message);
+      if((path.includes("/rpc/emily_staff_")||path.includes("/rpc/emily_publish")||path.includes("/rpc/emily_gallery_save"))&&code==="P0001"&&typeof data.message==="string")throw Error(data.message);
       if((path.includes("/rpc/emily_pos_")||path.includes("/rpc/emily_cash_")) && code==="P0001" && typeof data.message==="string"){const err=Error(data.message);err.posRejected=true;err.cashRejected=true;throw err;}
       if(path.includes("_order")||path.includes("_orders")||path.includes("emily_operations_reset_")){
         if(code==="P0001"&&typeof data.message==="string")throw Error(data.message);
@@ -206,7 +206,61 @@ window.EMILY_CLOUD=(()=>{
     catch(err){if(err.name==="AbortError")throw Error("No se confirmó la invitación. Actualiza el listado antes de reintentar.");throw err;}
     finally{clearTimeout(timer);}
   }
+
+  // Galería independiente; el token de sesión permanece dentro de este módulo.
+  const galleryBucket="emily-product-media";
+  const gallerySku=/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+  const galleryPath=/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|mp4)$/;
+  function galleryURL(path){
+    if(!galleryPath.test(path))throw Error("Referencia de archivo inválida.");
+    return url+"/storage/v1/object/public/"+galleryBucket+"/"+path.split("/").map(encodeURIComponent).join("/");
+  }
+  async function galleryCovers(){
+    const result=[];let offset=0;
+    for(;;){
+      const rows=await request("/rest/v1/emily_product_gallery?select=sku,cover_path&cover_path=not.is.null&order=sku.asc&limit=200&offset="+offset);
+      if(!Array.isArray(rows))throw Error("No se pudo consultar la portada.");
+      result.push(...rows);if(rows.length<200)return result;offset+=rows.length;
+    }
+  }
+  async function galleryGet(sku,admin=false){
+    if(!gallerySku.test(sku))throw Error("Referencia inválida.");
+    const rows=await request("/rest/v1/emily_product_gallery?select=sku,product_name,version,items,cover_path&sku=eq."+encodeURIComponent(sku)+"&limit=1",{auth:admin});
+    if(!Array.isArray(rows))throw Error("No se pudo consultar la galería.");
+    return rows[0]||null;
+  }
+  function gallerySession(){
+    requireConfig();
+    if(!session||Date.now()>=session.expires||session.role!=="admin")throw Error("Inicia sesión como administrador para gestionar la galería.");
+    return {apikey:key,Authorization:"Bearer "+session.token};
+  }
+  async function gallerySave(body){
+    gallerySession();
+    return request("/rest/v1/rpc/emily_gallery_save",{method:"POST",body,auth:true});
+  }
+  async function galleryUpload(path,file){
+    if(!galleryPath.test(path)||!(file instanceof Blob))throw Error("Archivo inválido.");
+    const mime=path.endsWith(".jpg")?"image/jpeg":"video/mp4";
+    if(file.type!==mime||file.size<1||file.size>10485760)throw Error("Formato o tamaño de archivo inválido.");
+    const headers={...gallerySession(),"Content-Type":mime,"x-upsert":"false","cache-control":"max-age=31536000"};
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),120000);
+    try{
+      const res=await fetch(url+"/storage/v1/object/"+galleryBucket+"/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers,body:file,credentials:"omit",redirect:"error",signal:ctl.signal});
+      if(!res.ok){
+        if(res.status===409){const found=await fetch(galleryURL(path),{method:"HEAD",cache:"no-store",credentials:"omit",signal:ctl.signal});if(found.ok&&Number(found.headers.get("Content-Length"))===file.size&&found.headers.get("Content-Type")?.split(";")[0]===mime)return;}
+        throw Error("No se pudo subir el archivo ("+res.status+"). Comprueba espacio, conexión y formato.");
+      }
+    }catch(err){if(err.name==="AbortError")throw Error("Se agotó el tiempo de carga. Reintenta con buena conexión.");throw err;}
+    finally{clearTimeout(timer);}
+  }
+  async function galleryDelete(paths){
+    if(!Array.isArray(paths)||paths.some(p=>!galleryPath.test(p)))throw Error("Rutas inválidas.");
+    if(!paths.length)return;
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),35000);
+    try{const res=await fetch(url+"/storage/v1/object/"+galleryBucket,{method:"DELETE",headers:{...gallerySession(),"Content-Type":"application/json"},body:JSON.stringify({prefixes:paths}),credentials:"omit",redirect:"error",signal:ctl.signal});if(!res.ok)throw Error("No se pudo liberar el almacenamiento del archivo.");}
+    finally{clearTimeout(timer);}
+  }
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posFindCustomer,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,trackOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {galleryCovers,galleryGet,galleryURL,gallerySave,galleryUpload,galleryDelete,resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posFindCustomer,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,trackOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();
