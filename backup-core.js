@@ -55,7 +55,7 @@ globalThis.EMILY_BACKUP=(()=>{
    const item=document.createElement("div"),label=document.createElement("small"),val=document.createElement("strong");label.textContent=title;val.textContent=String(n);item.append(label,val);grid.append(item);
   }
   frag.append(grid);
-  const detail=document.createElement("details"),caption=document.createElement("summary");caption.textContent="Detalle de registros incluidos (18 tablas)";detail.append(caption);
+  const detail=document.createElement("details"),caption=document.createElement("summary");caption.textContent="Detalle de los registros comerciales incluidos";detail.append(caption);
   const list=document.createElement("ul");
   for(const [title,group] of groups){const li=document.createElement("li");li.textContent=title+": "+group.reduce((n,k)=>n+summary.counts[k],0)+" registros";list.append(li);}
   detail.append(list);frag.append(detail);

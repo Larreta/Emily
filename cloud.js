@@ -33,7 +33,7 @@ window.EMILY_CLOUD=(()=>{
       };
       if(messages[code])throw Error(messages[code]);
       if(path==="/functions/v1/emily-staff-invite"&&typeof data.error==="string"&&data.error.length<300)throw Error(data.error);
-      if((path.includes("/rpc/emily_staff_")||path.includes("/rpc/emily_publish")||path.includes("/rpc/emily_gallery_save"))&&code==="P0001"&&typeof data.message==="string")throw Error(data.message);
+      if((path.includes("/rpc/emily_staff_")||path.includes("/rpc/emily_publish")||path.includes("/rpc/emily_gallery_save")||path.includes("/rpc/emily_backup_snapshot_v26"))&&code==="P0001"&&typeof data.message==="string")throw Error(data.message);
       if((path.includes("/rpc/emily_pos_")||path.includes("/rpc/emily_cash_")) && code==="P0001" && typeof data.message==="string"){const err=Error(data.message);err.posRejected=true;err.cashRejected=true;throw err;}
       if(path.includes("_order")||path.includes("_orders")||path.includes("emily_operations_reset_")){
         if(code==="P0001"&&typeof data.message==="string")throw Error(data.message);
@@ -195,7 +195,7 @@ window.EMILY_CLOUD=(()=>{
   const resetApply=body=>orderRpc("operations_reset_apply",body,true);
   const resetHistory=()=>orderRpc("operations_reset_history",{},true);
   const resetDownload=id=>orderRpc("operations_reset_download",{p_id:id},true);
-  const backupSnapshot=()=>orderRpc("backup_snapshot",{},true);
+  const backupSnapshot=()=>request("/rest/v1/rpc/emily_backup_snapshot_v26",{method:"POST",body:{},auth:true});
   const activityList=(from,to,kind,search,offset)=>orderRpc("activity_list",{p_from:from,p_to:to,p_kind:kind,p_search:search,p_offset:offset},true);
   const staffList=offset=>orderRpc("staff_list",{p_offset:offset},true);
   const staffSet=body=>orderRpc("staff_set",body,true);

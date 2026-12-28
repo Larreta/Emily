@@ -1,8 +1,8 @@
 "use strict";
 window.STORE_BACKUP=(()=>{
  function init(cloud,hasChanges){
-  const $=id=>document.getElementById(id),B=window.EMILY_BACKUP,dlg=$("backupDialog");
-  if(!dlg||dlg.dataset.ready)return;dlg.dataset.ready="true";
+  const $=id=>document.getElementById(id),B=window.EMILY_BACKUP,M=window.EMILY_MEDIA_BACKUP,dlg=$("backupDialog");
+  if(!dlg||dlg.dataset.ready||!M)return;dlg.dataset.ready="true";
   let busy=false;
   const status=(msg,kind="")=>{$("backupStatus").textContent=msg;$("backupStatus").className="status "+kind;};
   const clear=()=>{$("backupPassword").value="";$("backupConfirmPassword").value="";$("backupConsent").checked=false;};
@@ -17,7 +17,7 @@ window.STORE_BACKUP=(()=>{
   $("backupToolDownload").onclick=async()=>{
    const button=$("backupToolDownload");button.disabled=true;
    try{
-    const res=await fetch("recuperacion-respaldo.html?v=roles11",{cache:"no-store",credentials:"same-origin",redirect:"error"});
+    const res=await fetch("recuperacion-respaldo.html?v=respaldo26",{cache:"no-store",credentials:"same-origin",redirect:"error"});
     if(!res.ok)throw Error("No se pudo obtener la herramienta.");
     const html=await res.text();
     if(!html.includes("Emily · Verificar respaldo y recuperar")||!html.includes("EMILYB01"))throw Error("Archivo de herramienta inválido.");
@@ -34,11 +34,21 @@ window.STORE_BACKUP=(()=>{
    if(!$("backupConsent").checked)return;
    $("backupResult").hidden=true;controls(true);status("Consultando todos los registros publicados…");
    try{
-    const raw=await cloud.backupSnapshot(),summary=B.validate(raw);
-    status("Protegiendo la copia en este dispositivo…");
-    const encrypted=await B.encrypt(raw,password);
-    B.download(encrypted,"Emily-respaldo-"+B.filename(summary.created_at)+".emilybackup");
-    B.renderSummary($("backupResult"),summary);
+    const raw=await cloud.backupSnapshot();
+    status("Protegiendo registros y preparando archivos multimedia…");
+    const load=async f=>{
+     const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),120000);
+     try{
+      const addr=f.kind==="gallery"?cloud.galleryURL(f.path):new URL(f.path,location.origin+"/").href;
+      const res=await fetch(addr,{cache:"no-store",credentials:"omit",redirect:"error",signal:ctl.signal});
+      if(!res.ok)throw Error("No se pudo descargar "+f.path+". Comprueba la conexión.");
+      if(Number(res.headers.get("Content-Length"))>10485760)throw Error("El archivo "+f.path+" supera el límite de 10 MiB.");
+      return await res.blob();
+     }finally{clearTimeout(timer);}
+    };
+    const {blob,summary}=await M.create(raw,password,load,(i,n)=>status("Descargando y cifrando archivo "+i+" de "+n+"… Mantén esta pantalla abierta."));
+    B.download(blob,"Emily-respaldo-"+B.filename(summary.created_at)+".emilybackup");
+    B.renderSummary($("backupResult"),summary);M.details($("backupResult"),summary);
     clear();status("Copia cifrada preparada para descargar. Comprueba que el archivo quedó guardado y verifica la copia con la herramienta de recuperación.","success");
    }catch(err){status("No se creó la copia: "+err.message,"error");}
    finally{controls(false);}
