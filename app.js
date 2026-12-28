@@ -1,5 +1,37 @@
 "use strict";
 (async()=>{
+// Seguimiento web: solo se consulta con número y código privado.
+const trackingId=id=>document.getElementById(id);
+const trackingCodeOk=code=>/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(code);
+const trackingNumber=id=>"PED-"+String(id).padStart(6,"0");
+const trackingStates={pending:["Pendiente","Recibimos tu solicitud. Emily revisará disponibilidad, entrega y pago."],confirmed:["Confirmado","Emily confirmó tu pedido."],shipped:["Enviado","Tu pedido va en camino."],delivered:["Entregado","El pedido ha sido marcado como entregado."],cancelled:["Cancelado","Este pedido fue cancelado."],returned:["Devuelto","Este pedido fue registrado como devuelto."]};
+let trackingBusy=false;
+function trackingHostOk(){try{return location.protocol==="https:"&&new URL(window.TIENDA.urlTiendaPublica).origin===location.origin;}catch{return false;}}
+function trackMessage(message,success=false){const el=trackingId("trackingResult");el.hidden=false;el.textContent=message;el.classList.toggle("success",success);}
+async function consultTracking(){
+  if(trackingBusy)return;
+  const number=trackingId("trackingNumber").value.trim().replace(/^PED-?/i,""),id=Number(number),code=trackingId("trackingCode").value.trim().toLowerCase();
+  if(!/^\d{1,16}$/.test(number)||!Number.isSafeInteger(id)||id<1||!trackingCodeOk(code)){trackMessage("Escribe el número de pedido y el código privado completo que recibiste al registrarlo.");return;}
+  if(!trackingHostOk()||!window.EMILY_CLOUD?.configured||typeof window.EMILY_CLOUD.trackOrder!=="function"){trackMessage("El seguimiento no está disponible aquí. Abre la tienda oficial de Emily o actualiza la página.");return;}
+  trackingBusy=true;const btn=trackingId("trackingSubmit");btn.disabled=true;btn.textContent="Consultando…";trackMessage("Consultando el estado de tu pedido…",true);
+  try{const result=await window.EMILY_CLOUD.trackOrder(id,code);if(!result?.found){trackMessage("No encontramos ese pedido con el código indicado. Verifica ambos datos.");return;}
+    const state=Object.hasOwn(trackingStates,result.status)?trackingStates[result.status]:["Registrado","Consulta a Emily si necesitas más información."];
+    let when="";try{when=new Intl.DateTimeFormat("es-EC",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Guayaquil"}).format(new Date(result.updated_at));}catch{}
+    trackMessage(trackingNumber(id)+" · "+state[0]+"\n"+state[1]+(when?"\nÚltima actualización: "+when:""),true);
+  }catch{trackMessage("No pudimos consultar el estado. Comprueba la conexión y vuelve a intentarlo.");}
+  finally{trackingBusy=false;btn.disabled=false;btn.textContent="Consultar estado";}
+}
+function trackFromLink(){const params=new URLSearchParams(location.hash.slice(1)),number=params.get("pedido"),code=params.get("codigo");if(!number||!code||!trackingCodeOk(code))return;trackingId("trackingNumber").value=number;trackingId("trackingCode").value=code;trackingId("seguimiento").scrollIntoView({block:"start"});consultTracking();}
+function showTrackingReceipt(receipt){const panel=trackingId("trackingReceipt");panel.hidden=true;if(receipt.demo||!trackingCodeOk(String(receipt.tracking_code||"")))return;
+ const number=trackingNumber(receipt.id),code=String(receipt.tracking_code).toLowerCase();const link=new URL(location.origin+location.pathname);link.hash=new URLSearchParams({pedido:number,codigo:code}).toString();
+ trackingId("receiptTrackingNumber").textContent=number;trackingId("receiptTrackingCode").value=code;trackingId("receiptTrackingLink").value=link.href;trackingId("receiptTrackingOpen").href=link.hash;trackingId("receiptTrackingCopyStatus").textContent="";panel.hidden=false;
+}
+if(trackingId("trackingForm")){
+ trackingId("trackingForm").addEventListener("submit",event=>{event.preventDefault();consultTracking();});
+ trackingId("receiptTrackingCopy").addEventListener("click",async()=>{const field=trackingId("receiptTrackingLink");try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(field.value);trackingId("receiptTrackingCopyStatus").textContent="Enlace copiado. Guárdalo para consultar después.";}catch{field.focus();field.select();trackingId("receiptTrackingCopyStatus").textContent="Mantén pulsado el enlace para copiarlo.";}});
+ window.addEventListener("hashchange",trackFromLink);trackFromLink();
+}
+
 // A QR link requests the exact product, after the updated public catalog has loaded.
 const requestedParams=new URLSearchParams(location.search);
 const requestedProduct=requestedParams.get("producto");
@@ -337,6 +369,7 @@ form.addEventListener("submit",async event=>{
   const unchanged=JSON.stringify(cart)===snapshot;
   if(unchanged){cart=[];persist();}
   form.reset();$("addressWrap").hidden=true;$("address").required=false;
+  if(trackingId("trackingReceipt"))showTrackingReceipt(receipt);
   status((receipt.demo?"Solicitud de prueba registrada. ":"¡Solicitud recibida! ")+orderNumber(receipt.id)+" · Importe de productos "+money(receipt.total)+". Guarda el número. La tienda te contactará para confirmar disponibilidad, entrega y pago."+(unchanged?"":" Tu bolsa cambió durante el envío; revísala antes de ordenar de nuevo."),true);
  }catch(err){status((err.message||"No se pudo verificar la recepción.")+" Tu bolsa permanece intacta. Si cambió un precio o promoción, recarga la página y revisa el total. Si fue un problema de conexión, reintenta con los mismos datos.");}
  finally{sending=false;submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";controls.forEach(([x,disabled])=>x.disabled=disabled);}
