@@ -1,0 +1,5 @@
+# Emily: canonical PWA paths (root links continue to work).
+/tienda / 200
+/admin-tienda / 200
+/tienda/ /tienda 302
+/admin-tienda/ /admin-tienda 302

@@ -6,6 +6,17 @@
   <meta name="theme-color" content="#F4F6F8">
   <meta name="description" content="Descubre ropa, calzado y accesorios para hombres y mujeres. Selecciona tus favoritos y solicita tu pedido en línea.">
   <title>Emily | Moda y accesorios</title>
+<script>
+(function(){
+  if(location.hostname!=="emily-cor.pages.dev")return;
+  var path=location.pathname,admin=path==="/admin-tienda"||path==="/admin-tienda/"||new URLSearchParams(location.search).get("vista")==="administrador";
+  if(["/","/index","/index.html","/tienda","/tienda/","/admin-tienda","/admin-tienda/"].includes(path)){
+    var target=admin?"/admin-tienda":"/tienda";
+    if(path!==target)location.replace(target+location.search+location.hash);
+  }
+})();
+</script>
+
   <style>
 html.theme-loading,html.theme-loading body{background:#F4F6F8!important}
 #themeBootStatus{display:none}
@@ -43,7 +54,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 </script>
 <link rel="stylesheet" href="styles.css?v=movil17">
 <link rel="stylesheet" href="promotions.css?v=movil17">
-  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=galeria25" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=movil17" defer></script><script src="app.js?v=compartir24" defer></script>
+  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=galeria25" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=movil17" defer></script><script src="app.js?v=app-separada5" defer></script>
 <link rel="stylesheet" href="mobile.css?v=movil17">
 <style>
 /* Compartir productos: controles cómodos para ratón y pantalla táctil. */
@@ -62,7 +73,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <link rel="stylesheet" href="product-gallery.css?v=galeria25">
 <script src="product-gallery.js?v=galeria25" defer></script>
 <!-- Instalación de Emily como aplicación web -->
-<link rel="manifest" href="emily-tienda.webmanifest">
+<link rel="manifest" href="emily-tienda-app.webmanifest">
 <link rel="apple-touch-icon" href="emily-tienda-icon-v3-192.png">
 <link rel="icon" type="image/png" sizes="192x192" href="emily-tienda-icon-v3-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -70,7 +81,19 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="emily-pwa.css?v=2">
 <link rel="stylesheet" href="emily-store-install.css?v=4">
-<script src="emily-store-install.js?v=4" defer></script>
+<script>
+(function(){
+  var admin=location.pathname==="/admin-tienda";
+  if(!admin)return;
+  // The store opened from Admin belongs to the Admin app, never the customer PWA.
+  document.querySelector('link[rel="manifest"]').href="emily-admin-app.webmanifest";
+  document.querySelector('link[rel="apple-touch-icon"]').href="emily-admin-icon-v3-192.png";
+  document.querySelector('link[rel="icon"]').href="emily-admin-icon-v3-192.png";
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').content="Emily Admin";
+  document.title="Emily Admin · Catálogo";
+})();
+</script>
+<script src="emily-store-install.js?v=5" defer></script>
 </head>
 <body>
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -204,7 +227,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 (function(){
   // The administrator link is a navigation preference, not an authentication credential.
   var button=document.getElementById("adminAccess");
-  if(button)button.hidden=new URLSearchParams(location.search).get("vista")!=="administrador";
+  if(button)button.hidden=location.pathname!=="/admin-tienda";
 })();
 </script>
 </body>

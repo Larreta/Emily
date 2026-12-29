@@ -7,7 +7,7 @@
   const instructions = root.querySelector('.emily-install-instructions');
   const close = root.querySelector('.emily-install-close');
   const displayMode = window.matchMedia('(display-mode: standalone)');
-  const adminCatalog = new URLSearchParams(location.search).get('vista') === 'administrador';
+  const adminCatalog = location.pathname === '/admin-tienda' || new URLSearchParams(location.search).get('vista') === 'administrador';
   let installEvent = null;
   let installedInThisPage = false;
   const standalone = () => displayMode.matches || navigator.standalone === true;

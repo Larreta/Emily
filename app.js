@@ -23,7 +23,7 @@ async function consultTracking(){
 }
 function trackFromLink(){const params=new URLSearchParams(location.hash.slice(1)),number=params.get("pedido"),code=params.get("codigo");if(!number||!code||!trackingCodeOk(code))return;trackingId("trackingNumber").value=number;trackingId("trackingCode").value=code;trackingId("seguimiento").scrollIntoView({block:"start"});consultTracking();}
 function showTrackingReceipt(receipt){const panel=trackingId("trackingReceipt");panel.hidden=true;if(receipt.demo||!trackingCodeOk(String(receipt.tracking_code||"")))return;
- const number=trackingNumber(receipt.id),code=String(receipt.tracking_code).toLowerCase();const link=new URL(location.origin+location.pathname);link.hash=new URLSearchParams({pedido:number,codigo:code}).toString();
+ const number=trackingNumber(receipt.id),code=String(receipt.tracking_code).toLowerCase();const link=new URL(window.TIENDA.urlTiendaPublica);link.search="";link.hash=new URLSearchParams({pedido:number,codigo:code}).toString();
  trackingId("receiptTrackingNumber").textContent=number;trackingId("receiptTrackingCode").value=code;trackingId("receiptTrackingLink").value=link.href;trackingId("receiptTrackingOpen").href=link.hash;trackingId("receiptTrackingCopyStatus").textContent="";panel.hidden=false;
 }
 if(trackingId("trackingForm")){

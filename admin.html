@@ -38,14 +38,14 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <link rel="stylesheet" href="product-gallery.css?v=galeria25">
 <script src="product-gallery.js?v=galeria25" defer></script>
 <!-- Instalación de Emily como aplicación web -->
-<link rel="manifest" href="emily-admin.webmanifest">
+<link rel="manifest" href="emily-admin-app.webmanifest">
 <link rel="apple-touch-icon" href="emily-admin-icon-v3-192.png">
 <link rel="icon" type="image/png" sizes="192x192" href="emily-admin-icon-v3-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Emily Admin">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="emily-pwa.css?v=2">
-<script src="emily-pwa.js?v=2" defer></script>
+<script src="emily-pwa.js?v=5" defer></script>
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando Emily…</span></div>
@@ -56,7 +56,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
         <p class="emily-install-instructions" role="status"></p>
         <button type="button" class="emily-install-close">Entendido</button>
       </div>
-    </div><a href="./?vista=administrador" class="inv-link">← Volver a la tienda</a><button id="logoutAdmin" type="button" class="logout-button" hidden>Cerrar sesión</button></nav></header>
+    </div><a href="admin-tienda?vista=administrador" class="inv-link">← Volver a la tienda</a><button id="logoutAdmin" type="button" class="logout-button" hidden>Cerrar sesión</button></nav></header>
 
 <section class="login-wrap" id="loginPanel">
   <div class="login-card">
@@ -69,7 +69,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
     </form>
     <p id="loginStatus" role="status" class="login-status">Comprobando configuración…</p>
     <a href="recuperar.html" class="login-back">¿Olvidaste tu contraseña?</a><br>
-    <a href="./?vista=administrador" class="login-back">Volver al catálogo</a>
+    <a href="admin-tienda?vista=administrador" class="login-back">Volver al catálogo</a>
   </div>
 </section>
 <main id="adminMain" hidden>

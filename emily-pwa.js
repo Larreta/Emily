@@ -71,9 +71,9 @@
     const ua = navigator.userAgent || '';
     const ios = /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
     if (ios) {
-      showHelp('En iPhone o iPad, abre esta página en Safari. Pulsa Compartir (cuadrado con flecha hacia arriba), selecciona «Añadir a pantalla de inicio», activa «Abrir como app web» si aparece y pulsa Añadir.');
+      showHelp('En iPhone o iPad, abre la página de Emily Admin en Safari. Pulsa Compartir (cuadrado con flecha hacia arriba), selecciona «Añadir a pantalla de inicio», activa «Abrir como app web» si aparece y pulsa Añadir.');
     } else if (/Android/i.test(ua)) {
-      showHelp('En Chrome, abre el menú ⋮ y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio». Confirma para crear el icono.');
+      showHelp('En Chrome, desde Emily Admin abre el menú ⋮ y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio». Confirma para crear el icono.');
     } else {
       showHelp('En Chrome o Edge, busca el icono de instalación en la barra de direcciones o abre el menú del navegador y selecciona Instalar esta aplicación. En Safari para Mac, usa Archivo → Añadir al Dock, si está disponible.');
     }
