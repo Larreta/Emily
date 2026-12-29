@@ -1,0 +1,9 @@
+/* A compact installation affordance, independent of the sales and inventory UI. */
+.emily-install[hidden],.emily-install-help[hidden]{display:none!important}
+.emily-install{min-width:0;max-width:100%;box-sizing:border-box;position:relative}
+.emily-install[data-emily-install="admin"]{padding:0.3rem clamp(12px,3vw,32px);text-align:right;margin:0 auto}
+.emily-install-button,.emily-install-close{font:inherit;font-size:.9rem;line-height:1.4;min-height:44px;max-width:100%;white-space:normal;cursor:pointer;padding:.55rem .85rem;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit}
+.emily-install-button:focus-visible,.emily-install-close:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.emily-install-help{padding:.8rem 0;max-width:28rem;overflow-wrap:anywhere;font-size:.9rem;text-align:left;line-height:1.5}
+.emily-install[data-emily-install="admin"] .emily-install-help{margin-left:auto}
+.emily-install-instructions{margin:0 0 .5rem}

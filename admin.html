@@ -37,10 +37,25 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <link rel="stylesheet" href="mobile.css?v=movil17">
 <link rel="stylesheet" href="product-gallery.css?v=galeria25">
 <script src="product-gallery.js?v=galeria25" defer></script>
+<!-- Instalación de Emily como aplicación web -->
+<link rel="manifest" href="emily-admin.webmanifest">
+<link rel="apple-touch-icon" href="emily-admin-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Emily Admin">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="emily-pwa.css?v=1">
+<script src="emily-pwa.js?v=1" defer></script>
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando Emily…</span></div>
 <header class="inv-header"><div><span class="inv-brand" id="admin-brand">Emily</span><p>Administración de tienda</p></div><nav class="admin-nav"><a href="./?vista=administrador" class="inv-link">← Volver a la tienda</a><button id="logoutAdmin" type="button" class="logout-button" hidden>Cerrar sesión</button></nav></header>
+<div class="emily-install" data-emily-install="admin" hidden>
+  <button type="button" class="emily-install-button" aria-expanded="false" aria-controls="emilyInstallHelp">Instalar Emily Admin</button>
+  <div id="emilyInstallHelp" class="emily-install-help" hidden>
+    <p class="emily-install-instructions" role="status"></p>
+    <button type="button" class="emily-install-close">Cerrar</button>
+  </div>
+</div>
 <section class="login-wrap" id="loginPanel">
   <div class="login-card">
     <div class="login-kicker">EMILY · ADMINISTRACIÓN</div><h1>Bienvenido</h1>

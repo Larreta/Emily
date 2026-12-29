@@ -61,6 +61,14 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 </style>
 <link rel="stylesheet" href="product-gallery.css?v=galeria25">
 <script src="product-gallery.js?v=galeria25" defer></script>
+<!-- Instalación de Emily como aplicación web -->
+<link rel="manifest" href="emily-tienda.webmanifest">
+<link rel="apple-touch-icon" href="emily-tienda-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Emily">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="emily-pwa.css?v=1">
+<script src="emily-pwa.js?v=1" defer></script>
 </head>
 <body>
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
@@ -164,7 +172,13 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
       </div>
     </section>
   </main>
-  <footer class="footer"><div class="content-width footer-inner"><div><a class="wordmark brand" href="#inicio">Emily</a><p>Estilo para cada día.</p></div><div><strong>Compra</strong><a href="#categorias">Catálogos</a><a href="#catalogo" data-gender="Mujer">Mujer</a><a href="#catalogo" data-gender="Hombre">Hombre</a><a href="#pedido">Solicitar pedido</a><a href="#seguimiento">Consultar mi pedido</a></div><div><strong>Contacto</strong><a id="contactEmail" href="#pedido">Formulario de pedidos</a><span>Ecuador</span></div></div><div class="content-width footer-bottom"><span>© <span id="year"></span> <span class="brand">Emily</span></span><span>Precios en dólares estadounidenses.</span></div></footer>
+  <footer class="footer"><div class="content-width footer-inner"><div><a class="wordmark brand" href="#inicio">Emily</a><p>Estilo para cada día.</p></div><div><strong>Compra</strong><a href="#categorias">Catálogos</a><a href="#catalogo" data-gender="Mujer">Mujer</a><a href="#catalogo" data-gender="Hombre">Hombre</a><a href="#pedido">Solicitar pedido</a><a href="#seguimiento">Consultar mi pedido</a></div><div><strong>Contacto</strong><a id="contactEmail" href="#pedido">Formulario de pedidos</a><span>Ecuador</span><div class="emily-install" data-emily-install="tienda" hidden>
+  <button type="button" class="emily-install-button" aria-expanded="false" aria-controls="emilyInstallHelp">Instalar Emily</button>
+  <div id="emilyInstallHelp" class="emily-install-help" hidden>
+    <p class="emily-install-instructions" role="status"></p>
+    <button type="button" class="emily-install-close">Cerrar</button>
+  </div>
+</div></div></div><div class="content-width footer-bottom"><span>© <span id="year"></span> <span class="brand">Emily</span></span><span>Precios en dólares estadounidenses.</span></div></footer>
   <dialog id="productDialog" class="product-dialog" aria-labelledby="detailName">
     <button class="close-button" data-close="productDialog" aria-label="Cerrar detalle">×</button>
     <div id="productDetail"></div>
