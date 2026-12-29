@@ -43,19 +43,20 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Emily Admin">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="emily-pwa.css?v=1">
-<script src="emily-pwa.js?v=1" defer></script>
+<link rel="stylesheet" href="emily-pwa.css?v=2">
+<script src="emily-pwa.js?v=2" defer></script>
 </head>
 <body data-mode="online">
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando Emily…</span></div>
-<header class="inv-header"><div><span class="inv-brand" id="admin-brand">Emily</span><p>Administración de tienda</p></div><nav class="admin-nav"><a href="./?vista=administrador" class="inv-link">← Volver a la tienda</a><button id="logoutAdmin" type="button" class="logout-button" hidden>Cerrar sesión</button></nav></header>
-<div class="emily-install" data-emily-install="admin" hidden>
-  <button type="button" class="emily-install-button" aria-expanded="false" aria-controls="emilyInstallHelp">Instalar Emily Admin</button>
-  <div id="emilyInstallHelp" class="emily-install-help" hidden>
-    <p class="emily-install-instructions" role="status"></p>
-    <button type="button" class="emily-install-close">Cerrar</button>
-  </div>
-</div>
+<header class="inv-header"><div><span class="inv-brand" id="admin-brand">Emily</span><p>Administración de tienda</p></div><nav class="admin-nav"><div class="emily-install" data-emily-install="admin" hidden>
+      <button type="button" class="emily-install-button" aria-label="Instalar Emily Admin" aria-expanded="false" aria-controls="emilyInstallHelp"><span class="emily-install-symbol" aria-hidden="true"><i></i></span><span>Instalar app</span></button>
+      <div id="emilyInstallHelp" class="emily-install-help" hidden>
+        <div class="emily-install-title">Instalar Emily Admin</div>
+        <p class="emily-install-instructions" role="status"></p>
+        <button type="button" class="emily-install-close">Entendido</button>
+      </div>
+    </div><a href="./?vista=administrador" class="inv-link">← Volver a la tienda</a><button id="logoutAdmin" type="button" class="logout-button" hidden>Cerrar sesión</button></nav></header>
+
 <section class="login-wrap" id="loginPanel">
   <div class="login-card">
     <div class="login-kicker">EMILY · ADMINISTRACIÓN</div><h1>Bienvenido</h1>

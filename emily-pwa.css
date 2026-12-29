@@ -1,9 +1,36 @@
-/* A compact installation affordance, independent of the sales and inventory UI. */
+/* Install action belongs to Emily's existing, theme-aware masthead. */
 .emily-install[hidden],.emily-install-help[hidden]{display:none!important}
-.emily-install{min-width:0;max-width:100%;box-sizing:border-box;position:relative}
-.emily-install[data-emily-install="admin"]{padding:0.3rem clamp(12px,3vw,32px);text-align:right;margin:0 auto}
-.emily-install-button,.emily-install-close{font:inherit;font-size:.9rem;line-height:1.4;min-height:44px;max-width:100%;white-space:normal;cursor:pointer;padding:.55rem .85rem;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit}
-.emily-install-button:focus-visible,.emily-install-close:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.emily-install-help{padding:.8rem 0;max-width:28rem;overflow-wrap:anywhere;font-size:.9rem;text-align:left;line-height:1.5}
-.emily-install[data-emily-install="admin"] .emily-install-help{margin-left:auto}
-.emily-install-instructions{margin:0 0 .5rem}
+.topbar{align-items:center;position:relative;z-index:21;gap:12px;padding-block:2px!important;min-height:38px}
+.emily-topbar-description{min-width:0}
+.emily-topbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:22px;flex:0 0 auto;min-width:0}
+.emily-install{position:relative;min-width:0;max-width:100%;flex:none;box-sizing:border-box}
+.emily-install-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:4px 0;border:0!important;border-radius:0;background:transparent!important;color:inherit!important;font:600 12px/1.3 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.inv-header .emily-install-button{font-size:13px;min-height:44px;padding:4px 0}
+.emily-install-button:hover span:last-child,.emily-install-button[aria-expanded="true"] span:last-child{text-decoration:underline;text-underline-offset:4px}
+.emily-install-button:focus-visible,.emily-install-close:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+/* A small, crisp download-to-device pictogram. */
+.emily-install-symbol{display:block;position:relative;width:18px;height:19px;flex:0 0 18px;color:inherit}
+.emily-install-symbol::before{content:"";position:absolute;left:8px;top:1px;width:2px;height:10px;background:currentColor;border-radius:1px}
+.emily-install-symbol::after{content:"";position:absolute;left:5px;top:6px;width:6px;height:6px;border-bottom:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg)}
+.emily-install-symbol i{position:absolute;left:2px;right:2px;bottom:1px;height:6px;border:1.5px solid currentColor;border-top:none;border-radius:0 0 2px 2px}
+/* Instructions are a small themed card, not an extra bar or floating ugly button. */
+.emily-install-help{position:absolute;right:0;top:calc(100% + 9px);z-index:100;width:320px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:18px;border:1px solid var(--theme-border,#ddd);border-top:3px solid var(--theme-accent,#b6a17e);border-radius:8px;box-shadow:0 12px 32px #0003;background:var(--theme-surface,#fff);color:var(--theme-on-surface,#272727);text-align:left;font:400 14px/1.5 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:anywhere}
+.emily-install-title{font:600 17px/1.25 Georgia,serif;margin:0 0 9px}
+.emily-install-instructions{margin:0 0 12px;color:inherit!important;font:inherit!important;white-space:normal}
+.emily-install-close{display:block;width:100%;background:var(--theme-primary,var(--ink,#333));color:var(--theme-on-primary,#fff);border:0;border-radius:5px;min-height:44px;font:600 13px/1.3 Inter,Arial,sans-serif;cursor:pointer;padding:8px 12px}
+.inv-header{position:relative;z-index:21}
+.inv-header .admin-nav{gap:18px}
+@media(max-width:680px){
+  .topbar{padding-inline:16px!important;min-height:44px;gap:8px}
+  .emily-topbar-description{font-size:9px;letter-spacing:.055em;line-height:1.3}
+  .emily-topbar-actions{gap:10px}
+  .emily-install-button{min-height:44px;font-size:12px}
+  .emily-install-help{position:fixed;top:62px;left:12px;right:12px;width:auto;max-width:none;max-height:calc(100dvh - 85px);overflow-y:auto}
+  .inv-header{flex-wrap:wrap;gap:4px}
+  .inv-header .admin-nav{flex:1 1 100%;min-width:0;justify-content:space-between;gap:4px 12px}
+  .inv-header .admin-nav .inv-link{display:inline-flex;align-items:center;min-height:44px;font-size:12px}
+  .inv-header .admin-nav .logout-button:not([hidden]){min-height:44px;font-size:12px}
+  .inv-header .emily-install-help{top:112px;max-height:calc(100dvh - 132px)}
+}
+@media(max-width:520px){.emily-topbar-actions .topbar-right{display:none}}
+@media(max-width:350px){.inv-header .admin-nav{justify-content:flex-start;column-gap:10px}}

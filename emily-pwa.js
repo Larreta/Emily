@@ -17,7 +17,7 @@
   // Users who navigate from Admin back to the catalog still keep their access.
   const adminView = root.dataset.emilyInstall === 'admin';
   const adminCatalog = !adminView && new URLSearchParams(location.search).get('vista') === 'administrador';
-  if (adminCatalog) button.textContent = 'Cómo instalar Emily';
+  if (adminCatalog) button.setAttribute('aria-label', 'Cómo instalar Emily');
   let promptEvent = null;
   const update = () => { root.hidden = standalone(); };
   update();
@@ -43,10 +43,20 @@
     button.setAttribute('aria-expanded', 'true');
   }
   close.addEventListener('click', () => { hideHelp(); button.focus(); });
+  document.addEventListener('click', event => {
+    if (!help.hidden && !root.contains(event.target)) hideHelp();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !help.hidden) {
+      hideHelp();
+      button.focus();
+    }
+  });
   button.addEventListener('click', async () => {
     if (standalone()) { update(); return; }
+    if (!help.hidden) { hideHelp(); return; }
     if (adminCatalog) {
-      showHelp('Para instalar el acceso de administración, entra primero en Administración y pulsa «Instalar Emily Admin». Si quieres instalar la tienda pública, abre el enlace de clientes.');
+      showHelp('Para instalar el acceso de administración, entra primero en Administración y pulsa «Instalar app». Si quieres instalar la tienda pública, abre el enlace de clientes.');
       return;
     }
     if (promptEvent) {
