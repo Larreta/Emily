@@ -69,19 +69,13 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 <meta name="apple-mobile-web-app-title" content="Emily">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="emily-pwa.css?v=2">
-<script src="emily-pwa.js?v=2" defer></script>
+<link rel="stylesheet" href="emily-store-install.css?v=4">
+<script src="emily-store-install.js?v=4" defer></script>
 </head>
 <body>
 <div id="themeBootStatus" role="status" aria-live="polite"><strong>Emily</strong><span>Cargando apariencia…</span></div>
   <a class="skip" href="#catalogo">Ir al catálogo</a>
-  <div class="topbar"><span class="emily-topbar-description">Moda, calzado y accesorios</span><div class="emily-topbar-actions"><span class="topbar-right">Ecuador · USD</span><div class="emily-install" data-emily-install="tienda" hidden>
-      <button type="button" class="emily-install-button" aria-label="Instalar Emily" aria-expanded="false" aria-controls="emilyInstallHelp"><span class="emily-install-symbol" aria-hidden="true"><i></i></span><span>Instalar app</span></button>
-      <div id="emilyInstallHelp" class="emily-install-help" hidden>
-        <div class="emily-install-title">Instalar Emily</div>
-        <p class="emily-install-instructions" role="status"></p>
-        <button type="button" class="emily-install-close">Entendido</button>
-      </div>
-    </div></div></div>
+  <div class="topbar"><span class="emily-topbar-description">Moda, calzado y accesorios</span><div class="emily-topbar-actions"><span class="topbar-right">Ecuador · USD</span></div></div>
   <header class="header">
     <div class="header-inner">
       <a class="wordmark brand" href="#inicio" aria-label="Inicio">Emily</a>
@@ -89,6 +83,15 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
         <a href="#inicio">Inicio</a><a href="#categorias">Catálogos</a><a href="#catalogo" data-gender="Mujer">Mujer</a><a href="#catalogo" data-gender="Hombre">Hombre</a><a href="#seguimiento" class="tracking-nav" aria-label="Consultar mi pedido">Mi pedido</a>
       </nav>
       <div class="header-actions">
+        <div class="emily-install" data-emily-install="tienda">
+      <button type="button" class="emily-install-button" aria-label="Instalar la aplicación Emily" aria-expanded="false" aria-controls="emilyInstallHelp"><span class="emily-install-symbol" aria-hidden="true"><i></i></span><span>Instalar app</span></button>
+      <div id="emilyInstallHelp" class="emily-install-help" hidden>
+        <div class="emily-install-title">Instalar Emily</div>
+        <p class="emily-install-instructions" role="status"></p>
+        <button type="button" class="emily-install-close">Entendido</button>
+      </div>
+    </div>
+
         <a href="admin.html" class="admin-access" id="adminAccess" hidden><span class="admin-lock" aria-hidden="true"></span><span>Administración</span></a>
         <button class="icon-button" id="searchButton" aria-label="Buscar productos"><span class="icon-search"></span></button>
         <button class="bag-button" id="openCart" aria-label="Abrir bolsa de compra"><span class="icon-bag"></span><span class="bag-label">Mi bolsa</span><span class="bag-count" id="cartCount">0</span></button>

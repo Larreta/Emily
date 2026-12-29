@@ -1,0 +1,30 @@
+/* Customer install action stays within the sticky navigation. */
+.header .header-actions{min-width:0}
+.header .emily-install{color:var(--theme-on-surface,var(--ink,#333));flex:0 0 auto}
+.header .emily-install-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;padding:7px 10px;border:1px solid var(--theme-control-border,var(--line,#d9d5d0))!important;
+  border-radius:6px;font-size:13px;font-weight:600;white-space:nowrap;
+}
+.header .emily-install-button:hover,.header .emily-install-button[aria-expanded="true"]{
+  background:var(--theme-surface-alt,var(--paper,#f4f3ef))!important
+}
+.header .emily-install-help{top:calc(100% + 12px);right:0}
+@media(min-width:961px) and (max-width:1200px){
+  .header .header-inner{gap:12px}
+  .header .main-nav{gap:18px}
+  .header .header-actions{gap:8px}
+}
+@media(max-width:680px){
+  .header .header-actions{gap:6px;min-width:0}
+  .header .emily-install-button{padding:6px 7px;font-size:11px;gap:4px;min-height:44px}
+  .header .emily-install-symbol{transform:scale(.86);margin-inline:-1px}
+  .header .emily-install-help{position:fixed;top:98px;left:12px;right:12px;width:auto;max-width:none;max-height:calc(100dvh - 110px);overflow-y:auto}
+}
+@media(max-width:360px){
+  .header .header-actions{gap:3px}
+  .header .emily-install-button{padding-inline:5px;font-size:10.5px;gap:3px}
+  .header .header-inner .wordmark{font-size:22px;letter-spacing:.12em}
+  .header .icon-button,.header .bag-button{gap:5px;padding-inline:3px;min-height:44px}
+}
+@media(display-mode:standalone){.header .emily-install{display:none!important}}
