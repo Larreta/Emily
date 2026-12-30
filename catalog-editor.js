@@ -9,16 +9,16 @@ function init(api){
  const fee=window.EMILY_PRICE;
  function pricing(finalId,netId,modeId,summaryId){
   const final=$(finalId),net=$(netId),mode=$(modeId),summary=$(summaryId);
-  if(!fee||!net||!mode||!summary)return {init:(value)=>{final.value=value??"";}};
-  function update(){
-   net.disabled=!mode.checked;net.required=mode.checked;final.readOnly=mode.checked;
-   if(mode.checked){const v=fee.gross(net.value);final.value=v===null?"":v.toFixed(2);}
-   const v=fee.net(final.value);
-   summary.textContent=v===null?"Introduce un importe válido.":"Recibirías aproximadamente $"+v.toFixed(2)+" con tarjeta. Precio único para todos los métodos.";
+  if(!final||!net||!mode||!summary)return {init:(value)=>{if(final)final.value=value??"";}};
+  mode.checked=false;mode.disabled=true;net.disabled=true;net.required=false;mode.closest("label").hidden=true;net.closest("label").hidden=true;final.readOnly=false;
+  let rule=null;
+  function update(){if(!rule){summary.textContent="Precio base guardado. Consultando tarifas vigentes…";return;}
+   const n=Number(final.value);if(final.value===""||!Number.isFinite(n)||n<0){summary.textContent="Introduce un precio base válido.";return;}
+   try{const value=window.EMILY_PROMO.publishedBase({precio:n},rule);summary.textContent="Precio público calculado: $"+value.toFixed(2)+" · mismo precio por correo o tarjeta. El precio base no se altera.";}catch{summary.textContent="Revisa el precio base ingresado.";}
   }
-  mode.addEventListener("change",()=>{if(mode.checked)net.value=final.value;update();});
-  net.addEventListener("input",update);final.addEventListener("input",update);
-  return {init(value,automatic){mode.checked=automatic;net.value=automatic?value??"":"";final.value=value??"";update();}};
+  window.EMILY_CLOUD?.pricePolicy?.().then(r=>{rule=r;update();}).catch(()=>{summary.textContent="No se pudieron consultar las tarifas. Guarda solamente el precio base; verifica el precio público antes de vender.";});
+  final.addEventListener("input",update);
+  return {init(value){final.value=value??"";window.EMILY_CLOUD?.pricePolicy?.().then(r=>{rule=r;update();}).catch(()=>{});update();}};
  }
  const formPrice=pricing("itemPrice","itemNetPrice","itemFeeMode","itemFeeSummary");
  const lookupPrice=pricing("lookupPrice","lookupNetPrice","lookupFeeMode","lookupFeeSummary");

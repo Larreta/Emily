@@ -513,7 +513,7 @@ form.addEventListener("submit",async event=>{
   const beforeCart=JSON.stringify(cart),beforeTotal=sum();
   sending=true;submit.disabled=true;
   try{
-    verifyProducts=await cloud.catalogItems(cart.map(x=>x.id));
+    const [latestProducts,latestOffers]=await Promise.all([cloud.catalogItems(cart.map(x=>x.id)),cloud.publicPromotions()]);verifyProducts=latestProducts;activePromotions=latestOffers;
     if(JSON.stringify(cart)!==beforeCart){status("Tu bolsa cambió. Revísala y vuelve a enviar.");return;}
     remember(verifyProducts);
     if(verifyProducts.length===new Set(cart.map(x=>x.id)).size&&sum()!==beforeTotal){renderCart();renderProducts();status("El precio cambió. Revisa el total actualizado antes de enviar.");return;}
