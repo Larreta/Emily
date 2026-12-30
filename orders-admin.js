@@ -14,7 +14,7 @@ window.STORE_ORDERS_ADMIN=(()=>{
   const status=(s,kind="")=>{$("ordersStatus").textContent=s;$("ordersStatus").className="status "+kind;};
   const buttons=(o)=>{
    const button=(a,t,kind="secondary")=>'<button type="button" class="'+kind+'" data-order-action="'+a+'" data-order-id="'+esc(o.id)+'">'+t+'</button>';
-   if(o.status==="pending")return (o.customer?.delivery==="Envío a domicilio"&&cloud.accessRole?.()==="admin"&&window.EMILY_SHIPPING_ADMIN?button("shipping","Cotizar envío"):"")+(o.demo||!o.lines.length?"":button("confirm","Confirmar venta","primary"))+button("cancel",o.lines.length?"Cancelar solicitud":"Cerrar consulta");
+   if(o.status==="pending")return (!o.demo&&o.lines.length&&o.customer?.delivery==="Envío a domicilio"&&cloud.accessRole?.()==="admin"&&window.EMILY_SHIPPING_ADMIN?button("shipping","Cotizar envío"):"")+(o.demo||!o.lines.length?"":button("confirm","Confirmar venta","primary"))+button("cancel",o.lines.length?"Cancelar solicitud":"Cerrar consulta");
    if(o.status==="confirmed")return button("return","Devolución o cambio")+ (o.customer.delivery==="Envío a domicilio"?button("ship","Marcar enviado"):"")+button("deliver","Marcar entregado");
    if(o.status==="shipped")return button("deliver","Marcar entregado")+button("return","Devolución o cambio");
    if(o.status==="delivered")return button("return","Devolución o cambio");
@@ -56,6 +56,7 @@ window.STORE_ORDERS_ADMIN=(()=>{
   $("ordersClose").addEventListener("click",()=>{if(!busy)dialog.close();});
   dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
   $("ordersReload").addEventListener("click",()=>load());
+  document.addEventListener("emily:shipping-quoted",e=>{const row=rows.find(x=>String(x.id)===String(e.detail?.id));if(row&&e.detail?.quote){row.customer={...row.customer,shipping_quote:e.detail.quote};}});
   $("ordersFilter").addEventListener("change",()=>{offset=0;load();});
   $("ordersSearchForm").addEventListener("submit",e=>{e.preventDefault();offset=0;load();});
   $("ordersPrev").addEventListener("click",()=>{if(offset>0){offset=Math.max(0,offset-30);load();}});

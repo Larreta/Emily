@@ -1,7 +1,7 @@
 "use strict";
 window.EMILY_SHIPPING_ADMIN=(()=>{
  const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
- let target=null,initialized=false;
+ let target=null,initialized=false,saving=false;
  const shipping=()=>window.EMILY_SHIPPING,prices=()=>window.EMILY_PRICE;
  const admin=()=>window.EMILY_CLOUD?.accessRole()==="admin";
  function ready(){
@@ -11,7 +11,8 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   shipping().fill($("shipOriginCountry"));shipping().fill($("shipDestCountry"));
   const sync=()=>{button.hidden=!admin()||$("adminMain").hidden;};
   new MutationObserver(sync).observe($("adminMain"),{attributes:true,attributeFilter:["hidden"]});sync();
-  button.onclick=()=>open();$("shippingClose").onclick=()=>dialog.close();
+  button.onclick=()=>open();$("shippingClose").onclick=()=>{if(!saving)dialog.close();};
+  dialog.addEventListener("cancel",e=>{if(saving)e.preventDefault();});
   $("shippingForm").addEventListener("input",update);
   $("shippingForm").addEventListener("change",update);
   $("shippingForm").addEventListener("submit",async evt=>{
@@ -22,6 +23,22 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
    $("shippingQuoteText").value=line;$("shippingQuoteText").hidden=false;
    try{await navigator.clipboard.writeText(line);$("shippingStatus").textContent="Cotización copiada. Puedes compartirla con el comprador.";}catch{$("shippingQuoteText").focus();$("shippingQuoteText").select();$("shippingStatus").textContent="Seleccionamos la cotización para que puedas copiarla.";}
   });
+  $("shippingSave").onclick=async()=>{
+   if(!admin()||saving||!target?.id||!$("shippingForm").reportValidity())return;
+   const result=update();if(!result)return;
+   const pending=target.id;
+   const values={origin_country:$("shipOriginCountry").value,destination_country:$("shipDestCountry").value,origin_city:$("shipOriginCity").value.trim(),destination_city:$("shipDestCity").value.trim(),carrier:$("shipCarrier").value.trim(),duties:["pending","included","buyer"][$("shipDuties").selectedIndex],cost:Number($("shipCost").value)};
+   const controls=[...dialog.querySelectorAll("button,input,select")].map(el=>[el,el.disabled]);controls.forEach(([el])=>el.disabled=true);saving=true;
+   $("shippingStatus").textContent="Guardando importe del pedido…";
+   try{
+    const q=await window.EMILY_CLOUD.saveShippingQuote(pending,values);
+    if(!q||q.currency!=="USD"||Number(q.total)!==result.total)throw Error("El importe cambió. Actualiza el pedido antes de continuar.");
+    target.quote=q;
+    document.dispatchEvent(new CustomEvent("emily:shipping-quoted",{detail:{id:pending,quote:q}}));
+    $("shippingStatus").textContent="Cotización guardada. El comprador podrá verla en Mi pedido durante 48 horas. No se realizó ningún cobro.";
+   }catch(e){$("shippingStatus").textContent=e.message||"No se pudo guardar el importe. Actualiza el pedido antes de intentarlo nuevamente.";}
+   finally{saving=false;controls.forEach(([el,was])=>el.disabled=was);}
+  };
   return true;
  }
  function update(){
@@ -37,13 +54,24 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
  }
  function open(order=null){
   if(!ready()||!admin())return;
-  target=order?{ref:"PED-"+String(order.id).padStart(6,"0")}:null;
+  target=order?{id:order.id,ref:"PED-"+String(order.id).padStart(6,"0"),quote:order.customer?.shipping_quote}:null;
+  $("shippingSave").hidden=!order||order.demo||!order.lines?.length||order.status!=="pending";
   $("shippingForm").reset();$("shipProducts").readOnly=Boolean(order);
   $("shipProducts").value=order?Number(order.total).toFixed(2):"";
   const dest=shipping().destination(order?.customer?.city||"");
   $("shipOriginCountry").value="EC";$("shipDestCountry").value=dest.country;$("shipDestCity").value=dest.city;
   $("shippingOrderLabel").textContent=target?target.ref+" · El importe de productos está tomado del pedido.":"Cotiza desde cualquier país de origen.";
-  $("shipDuties").selectedIndex=0;update();$("shippingDialog").showModal();
+  $("shipDuties").selectedIndex=0;
+  const q=target?.quote;
+  if(q?.currency==="USD"){
+   if(shipping().name(q.origin_country))$("shipOriginCountry").value=q.origin_country;
+   if(shipping().name(q.destination_country))$("shipDestCountry").value=q.destination_country;
+   $("shipOriginCity").value=q.origin_city||"";$("shipDestCity").value=q.destination_city||"";
+   $("shipCarrier").value=q.carrier||"";$("shipCost").value=Number(q.cost).toFixed(2);
+   $("shipDuties").selectedIndex=Math.max(0,["pending","included","buyer"].indexOf(q.duties));
+  }
+  update();if(q?.expires_at)$("shippingStatus").textContent=new Date(q.expires_at)>new Date()?"Este pedido ya tiene una cotización guardada. Puedes actualizarla.":"Cotización vencida. Verifica la tarifa antes de actualizarla.";
+  $("shippingDialog").showModal();
  }
  document.addEventListener("DOMContentLoaded",ready);
  return {open};

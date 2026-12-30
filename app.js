@@ -17,7 +17,13 @@ async function consultTracking(){
   try{const result=await window.EMILY_CLOUD.trackOrder(id,code);if(!result?.found){trackMessage("No encontramos ese pedido con el código indicado. Verifica ambos datos.");return;}
     const state=Object.hasOwn(trackingStates,result.status)?trackingStates[result.status]:["Registrado","Consulta a Emily si necesitas más información."];
     let when="";try{when=new Intl.DateTimeFormat("es-EC",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Guayaquil"}).format(new Date(result.updated_at));}catch{}
-    trackMessage(trackingNumber(id)+" · "+state[0]+"\n"+state[1]+(when?"\nÚltima actualización: "+when:""),true);
+    const q=result.shipping_quote,fmt=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
+    let quote="";
+    if(q?.currency==="USD"&&[q.products,q.shipping,q.total].every(n=>Number.isFinite(Number(n))&&Number(n)>=0)){
+     const note={pending:"Los impuestos de destino aún deben confirmarse.",included:"Los impuestos de destino están incluidos según la cotización.",buyer:"Los gastos aduaneros de destino corresponden al comprador."}[q.duties]||"";
+     quote="\n\nCotización de entrega\nProductos: "+fmt(q.products)+"\nEnvío: "+fmt(q.shipping)+"\nTotal cotizado: "+fmt(q.total)+" USD\n"+note+"\nPendiente de confirmar el pago.";
+    }
+    trackMessage(trackingNumber(id)+" · "+state[0]+"\n"+state[1]+(when?"\nÚltima actualización: "+when:"")+quote,true);
   }catch{trackMessage("No pudimos consultar el estado. Comprueba la conexión y vuelve a intentarlo.");}
   finally{trackingBusy=false;btn.disabled=false;btn.textContent="Consultar estado";}
 }
