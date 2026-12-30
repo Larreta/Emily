@@ -5,16 +5,16 @@ window.STORE_PROMOTIONS=(()=>{
  const day=v=>typeof v==="string"?v.split("-").reverse().join("/"):"";
  function init(cloud,hasChanges){
   const dlg=$("promotionsDialog");if(!dlg||dlg.dataset.ready)return;dlg.dataset.ready="1";
-  const form=$("promotionForm");let catalog=[],rows=[],offset=0,total=0,today="",editing=null,draftId=null,busy=false,demo=false;
+  const form=$("promotionForm");let catalog=[],categories=[],searchGen=0,searchTimer=null,rows=[],offset=0,total=0,today="",editing=null,draftId=null,busy=false,demo=false;
   const status=(t,bad=false)=>{$("promotionStatus").textContent=t;$("promotionStatus").className="status "+(bad?"error":"");};
-  function controls(){for(const el of dlg.querySelectorAll("input,select,button"))el.disabled=busy; $("promotionPrev").disabled=busy||offset===0;$("promotionNext").disabled=busy||offset+30>=total;$("promotionSave").disabled=busy||demo||!catalog.length;}
+  function controls(){for(const el of dlg.querySelectorAll("input,select,button"))el.disabled=busy; $("promotionPrev").disabled=busy||offset===0;$("promotionNext").disabled=busy||offset+30>=total;$("promotionSave").disabled=busy||demo||!categories.length;}
   function targets(selected=""){
    const el=$("promotionTarget"),scope=$("promotionScope").value;
    el.replaceChildren(new Option("Selecciona…",""));
-   const data=scope==="category"?[...new Set(catalog.map(p=>p.categoria))].sort().map(c=>[c,c]):catalog.map(p=>[p.id,p.nombre+" · "+p.id]).sort((a,b)=>a[1].localeCompare(b[1],"es"));
+   const data=scope==="category"?categories.slice().sort().map(c=>[c,c]):catalog.map(p=>[p.id,p.nombre+" · "+p.id]).sort((a,b)=>a[1].localeCompare(b[1],"es"));
    for(const [v,t] of data)el.append(new Option(t,v));
    if(selected&&data.some(x=>x[0]===selected))el.value=selected;
-   preview();
+   $("promotionProductSearchWrap").hidden=scope!=="product";preview();
   }
   function values(){
    const sc=$("promotionScope").value,tg=$("promotionTarget").value;
@@ -25,9 +25,9 @@ window.STORE_PROMOTIONS=(()=>{
    const list=catalog.filter(p=>d.scope==="product"?p.id===d.target:p.categoria===d.target);
    if(!d.target||!Number.isFinite(d.value)||d.value<=0){$("promotionPreview").textContent="Selecciona el alcance y el descuento para ver una vista previa.";return;}
    const prices=list.map(p=>({p,...window.EMILY_PROMO.effective(p,[{...d,id:"draft"}])})),valid=prices.filter(x=>x.rule);
-   const el=$("promotionPreview");el.replaceChildren(node("strong",valid.length+" de "+list.length+" productos reciben un descuento válido."));
+   const el=$("promotionPreview");el.replaceChildren(node("strong",d.scope==="category"?"Muestra de "+list.length+" productos: "+valid.length+" con descuento válido.":valid.length+" de "+list.length+" productos reciben un descuento válido."));
    for(const x of valid.slice(0,3))el.append(node("p",x.p.nombre+": "+money(x.base)+" → "+money(x.price)));
-   if(valid.length>3)el.append(node("small","Y "+(valid.length-3)+" más."));
+   if(valid.length>3)el.append(node("small","Y "+(valid.length-3)+" más en esta muestra."));
    if(valid.length<list.length)el.append(node("p","Los productos sin descuento válido conservan su precio original."));
    el.append(node("small","Vista previa de esta regla; otras ofertas pueden dar un precio menor."));
   }
@@ -42,8 +42,12 @@ window.STORE_PROMOTIONS=(()=>{
     const card=node("article",null,"promotion-row"),head=node("div",null,"promotion-row-head");
     head.append(node("h4",r.name),node("span",states[r.status]||r.status,"promotion-state "+r.status));
     card.append(head,node("p",(r.scope==="product"?(r.product_name||r.target)+" · "+r.target:r.target)+" · "+(r.kind==="percent"?r.value+"%":money(r.value)+" por unidad")),node("small",day(r.starts)+" – "+day(r.ends)));
-    const buttons=node("div",null,"promotion-actions"),edit=node("button","Editar","secondary");edit.type="button";edit.onclick=()=>{
-     if(busy)return;editing=r;draftId=r.id;$("promotionHeading").textContent="Editar promoción";$("promotionSave").textContent="Guardar cambios";$("promotionName").value=r.name;$("promotionScope").value=r.scope;targets(r.target);$("promotionKind").value=r.kind;$("promotionValue").value=r.value;$("promotionStart").value=r.starts;$("promotionEnd").value=r.ends;$("promotionEnabled").checked=r.enabled;preview();form.scrollIntoView({behavior:"smooth",block:"start"});
+    const buttons=node("div",null,"promotion-actions"),edit=node("button","Editar","secondary");edit.type="button";edit.onclick=async()=>{
+     if(busy)return;
+     if(r.scope==="product"&&!catalog.some(p=>p.id===r.target)){
+      busy=true;controls();try{const exact=await cloud.catalogItems([r.target]);if(exact.length)catalog=[...exact,...catalog];else{status("El producto ya no está publicado.",true);return;}}catch(e){status(e.message,true);return;}finally{busy=false;controls();}
+     }
+     editing=r;draftId=r.id;$("promotionHeading").textContent="Editar promoción";$("promotionSave").textContent="Guardar cambios";$("promotionName").value=r.name;$("promotionScope").value=r.scope;targets(r.target);$("promotionKind").value=r.kind;$("promotionValue").value=r.value;$("promotionStart").value=r.starts;$("promotionEnd").value=r.ends;$("promotionEnabled").checked=r.enabled;preview();if(r.scope==="category")searchTargets(r.target);form.scrollIntoView({behavior:"smooth",block:"start"});
     };buttons.append(edit);
     if(r.enabled){const pause=node("button","Pausar","secondary");pause.type="button";pause.onclick=async()=>{if(busy||!confirm("¿Pausar la promoción "+r.name+"? Los precios volverán a calcularse sin esta oferta."))return;busy=true;controls();try{await cloud.promotionPause(r.id,r.revision);if(editing?.id===r.id)reset();await load(false,"Promoción pausada.");}catch(e){status(e.message,true);}finally{busy=false;controls();}};buttons.append(pause);}
     card.append(buttons);list.append(card);
@@ -56,14 +60,24 @@ window.STORE_PROMOTIONS=(()=>{
     if(!result||!Array.isArray(result.rows)||!Number.isSafeInteger(result.total)||typeof result.today!=="string")throw Error("Respuesta de promociones inválida.");
     today=result.today;total=result.total;rows=result.rows;
     if(offset>=total&&offset>0){offset=0;return await load(refreshCatalog,success);}
-    if(refreshCatalog){const state=await cloud.publicCatalog();if(!state.initialized||!Array.isArray(state.items))throw Error("Publica primero el catálogo.");catalog=state.items;demo=state.demo;reset();}
+    if(refreshCatalog){const [state,page]=await Promise.all([cloud.adminMeta(),cloud.adminPage({limit:60})]);if(!state.initialized)throw Error("Publica primero el catálogo.");catalog=page.items;categories=state.categories;demo=state.demo;reset();}
     display();status(demo?"Catálogo de ejemplo: publica el catálogo real antes de crear promociones.":success);
    }catch(e){status(e.message||"No se pudieron consultar promociones.",true);}
    finally{busy=false;controls();}
   }
   $("promotionsOpen").onclick=()=>{if(dlg.open)return;offset=0;dlg.showModal();load(true);};
   $("promotionsClose").onclick=()=>{if(!busy)dlg.close();};dlg.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
-  $("promotionScope").onchange=()=>targets();form.addEventListener("input",preview);form.addEventListener("change",preview);
+  async function searchTargets(category="",wanted=""){
+   const g=++searchGen;try{
+    const page=await cloud.adminPage({search:category?"":$("promotionProductSearch").value.trim(),category,limit:60});
+    if(g!==searchGen||!dlg.open)return;
+    if(category){catalog=page.items;preview();}
+    else{const keep=catalog.find(p=>p.id===wanted);catalog=[...(keep?[keep]:[]),...page.items.filter(p=>p.id!==keep?.id)];targets(wanted);}
+   }catch(e){if(g===searchGen)status(e.message,true);}
+  }
+  $("promotionProductSearch").oninput=()=>{clearTimeout(searchTimer);searchGen++;searchTimer=setTimeout(()=>searchTargets("",$("promotionTarget").value),250);};
+  $("promotionScope").onchange=()=>{targets();if($("promotionScope").value==="product")searchTargets();};
+  $("promotionTarget").onchange=()=>{if($("promotionScope").value==="category"&&$("promotionTarget").value)searchTargets($("promotionTarget").value);else preview();};form.addEventListener("input",preview);form.addEventListener("change",preview);
   $("promotionReset").onclick=()=>{if(!busy)reset();};$("promotionReload").onclick=()=>{if(!busy){offset=0;load(true);}};
   $("promotionPrev").onclick=()=>{if(!busy&&offset>0){offset-=30;load();}};$("promotionNext").onclick=()=>{if(!busy&&offset+30<total){offset+=30;load();}};
   form.onsubmit=async e=>{

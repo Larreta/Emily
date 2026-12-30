@@ -127,7 +127,7 @@
     dlg.innerHTML='<div class="dialog-head"><h2 id="galleryAdminHeading">Galería de productos</h2><button type="button" class="dialog-close" id="galleryClose" aria-label="Cerrar galería">×</button></div><div class="gallery-admin-body"><p class="gallery-help">Selecciona un producto publicado. Puedes guardar hasta 8 fotografías adicionales y 2 videos MP4 (10 MB por video). La foto del catálogo se conserva.</p><div class="gallery-product-search"><label>Buscar producto<input type="search" id="gallerySearch" placeholder="Nombre o referencia" autocomplete="off"></label><label>Producto<select id="gallerySelect"><option value="">Selecciona un producto</option></select></label></div><p id="galleryAdminStatus" class="status" role="status" aria-live="polite">Selecciona un producto.</p><div id="galleryControls" hidden><div id="galleryOriginal"></div><div class="gallery-upload-row"><label for="galleryFiles" class="secondary gallery-upload-label">Añadir fotos o videos</label><input type="file" multiple id="galleryFiles" accept="image/*,video/mp4,.mp4"><small>Imágenes comprimidas automáticamente. Videos MP4, preferiblemente H.264. No se publican hasta guardar.</small></div><div id="galleryAdminItems" class="gallery-admin-items"></div><div class="gallery-save-row"><button type="button" class="primary" id="gallerySave">Guardar galería</button><button type="button" class="secondary" id="galleryCancel">Cerrar</button></div></div></div>';
     document.body.append(dlg);
     const search=$("gallerySearch"),select=$("gallerySelect"),controls=$("galleryControls"),status=$("galleryAdminStatus"),save=$("gallerySave"),files=$("galleryFiles"),originalBox=$("galleryOriginal"),itemsBox=$("galleryAdminItems");
-    let products=[],product=null,entries=[],originalRow=null,cover=null,busy=false,dirty=false,epoch=0,disposedURLs=new Set();
+    let products=[],product=null,entries=[],originalRow=null,cover=null,busy=false,dirty=false,epoch=0,disposedURLs=new Set(),searchGeneration=0,searchTimer=null;
     const setStatus=(message,kind="")=>{status.textContent=message;status.className="status"+(kind?" "+kind:"");};
     const setBusy=(b)=>{busy=b;search.disabled=select.disabled=files.disabled=b;save.disabled=b||!product;for(const item of itemsBox.querySelectorAll("button"))item.disabled=b||item.dataset.unavailable==="true";for(const item of originalBox.querySelectorAll("button"))item.disabled=b||item.dataset.unavailable==="true";};
     function releaseObjectURLs(){for(const src of disposedURLs)URL.revokeObjectURL(src);disposedURLs.clear();}
@@ -148,11 +148,11 @@
     const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
     function updateSelect(wanted=""){
       const q=norm(search.value.trim());
-      const found=products.filter(p=>!q||norm(p.nombre+" "+p.id+" "+p.categoria).includes(q));
+      const found=products;
       const result=found.slice(0,200);
       const current=products.find(p=>p.id===wanted);
       if(current&&!result.some(p=>p.id===current.id))result.unshift(current);
-      select.replaceChildren(new Option(found.length>200?"Escribe para filtrar más productos":"Selecciona un producto",""));
+      select.replaceChildren(new Option("Selecciona un producto · escribe para buscar más",""));
       for(const p of result)select.append(new Option(p.nombre+" · "+p.id,p.id));
       select.value=wanted;
     }
@@ -163,8 +163,8 @@
       try{dlg.showModal();}catch{setStatus("No se pudo abrir la galería.","error");return;}
       setBusy(true);
       try{
-        const data=await C.publicCatalog();if(!dlg.open||serial!==epoch||!isAdmin())return;
-        products=Array.isArray(data?.items)?data.items.filter(p=>skuOK(p.id)):[];updateSelect(sku);
+        const [page,exact]=await Promise.all([C.adminPage({limit:60}),sku?C.catalogItems([sku]):Promise.resolve([])]);if(!dlg.open||serial!==epoch||!isAdmin())return;
+        products=[...exact,...page.items.filter(p=>!exact.some(x=>x.id===p.id))].filter(p=>skuOK(p.id));updateSelect(sku);
         setStatus(products.length?"Selecciona un producto.":"Publica un producto antes de añadir su galería.");
       }catch(e){setStatus(errorText(e),"error");}
       finally{setBusy(false);}
@@ -189,8 +189,21 @@
     }
     $("galleryClose").addEventListener("click",requestClose);$("galleryCancel").addEventListener("click",requestClose);
     dlg.addEventListener("cancel",ev=>{ev.preventDefault();requestClose();});
-    dlg.addEventListener("close",()=>{epoch++;resetEditor();setBusy(false);});
-    search.addEventListener("input",()=>updateSelect(product?.id||select.value));
+    dlg.addEventListener("close",()=>{epoch++;searchGeneration++;clearTimeout(searchTimer);resetEditor();setBusy(false);});
+    search.addEventListener("input",()=>{
+      const generation=++searchGeneration;clearTimeout(searchTimer);
+      searchTimer=setTimeout(async()=>{
+       if(!dlg.open||busy)return;
+       try{
+        const page=await C.adminPage({search:search.value.trim(),limit:60});
+        if(generation!==searchGeneration||!dlg.open||busy)return;
+        const keep=product||products.find(p=>p.id===select.value);
+        products=[...(keep?[keep]:[]),...page.items.filter(p=>p.id!==keep?.id)].filter(p=>skuOK(p.id));
+        updateSelect(keep?.id||"");
+        if(!dirty&&!product)setStatus(page.next!==null?"Escribe más para reducir resultados.":"Selecciona un producto.");
+       }catch(e){if(generation===searchGeneration)setStatus(errorText(e),"error");}
+      },250);
+    });
     select.addEventListener("change",async()=>{
       const sku=select.value,old=product?.id||"";
       if(dirty&&!await canDiscard()){select.value=old;return;}

@@ -23,9 +23,12 @@
     try{
       const account=await cloud.signIn(email.value.trim(),password.value);
       password.value="";
-      const data=await cloud.publicCatalog();
-      if(data.initialized)window.PRODUCTOS=data.items;
-      controller=window.EMILY_INIT_INVENTORY({online:true,version:data.version,demo:data.initialized?data.demo:true,publish:cloud.publish,role:account.role});
+      const data=await cloud.adminMeta(Number.isInteger(window.TIENDA.umbralStockBajo)?window.TIENDA.umbralStockBajo:3);
+      const page=await cloud.adminPage({limit:24});
+      if(String(data.version)!==String(page.version))throw Error("El catálogo cambió durante el acceso. Vuelve a iniciar sesión.");
+      window.PRODUCTOS=page.items;
+      window.EMILY_PAGED_CATALOG=true;
+      controller=window.EMILY_INIT_INVENTORY({online:true,version:data.version,demo:data.initialized?data.demo:true,publish:cloud.publish,role:account.role,meta:data,page});
       window.STORE_ROLES.apply(account.role);
       $("adminAccount").textContent="Sesión de "+account.email+" · "+window.STORE_ROLES.label(account.role);
       $("loginPanel").hidden=true;$("adminMain").hidden=false;$("logoutAdmin").hidden=false;

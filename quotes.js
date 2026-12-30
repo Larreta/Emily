@@ -9,7 +9,7 @@ window.STORE_QUOTES=(()=>{
  const addDate=(s,n)=>{const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
  function init(cloud,hasChanges){
   const dlg=$("quotesDialog");if(!dlg||dlg.dataset.ready)return;dlg.dataset.ready="1";
-  const form=$("quoteForm");let items=[],rules=[],draft=[],requestId=null,offset=0,total=0,today="",busy=false,ready=false,rows=[],selected=null;
+  const form=$("quoteForm");let items=[],rules=[],draft=[],requestId=null,offset=0,total=0,today="",busy=false,ready=false,rows=[],selected=null,searchGen=0,searchTimer=null,searching=false;
   const msg=(s,bad=false)=>{$("quoteStatus").textContent=s;$("quoteStatus").className="status "+(bad?"error":"");};
   const draftSum=()=>draft.reduce((n,x)=>n+Math.round(x.unit_price*100)*x.qty,0)/100;
   const effective=p=>window.EMILY_PROMO.effective(p,rules);
@@ -17,7 +17,7 @@ window.STORE_QUOTES=(()=>{
   function controls(){
    for(const el of dlg.querySelectorAll("button,input,select,textarea"))el.disabled=busy;
    $("quotePrev").disabled=busy||offset===0;$("quoteNext").disabled=busy||offset+25>=total;
-   $("quoteSave").disabled=busy||!ready||!draft.length;$("quoteAdd").disabled=busy||!ready||!getProduct();
+   $("quoteSave").disabled=busy||searching||!ready||!draft.length;$("quoteAdd").disabled=busy||searching||!ready||!getProduct();
    $("quoteConvert").disabled=busy||!selected||selected.status!=="open";
    $("quoteCancel").disabled=busy||!selected||!["open","expired"].includes(selected.status);
   }
@@ -31,14 +31,19 @@ window.STORE_QUOTES=(()=>{
    const p=getProduct(),s=$("quoteSize").value,c=$("quoteColor").value;
    $("quoteAvailable").textContent=p?"Disponibles: "+S.remaining(p,draft,s,c)+" · "+money(effective(p).price)+(effective(p).rule?" · "+effective(p).rule.name:""):"Selecciona un producto del catálogo.";
   }
-  function search(){
-   const term=norm($("quoteSearchProduct").value.trim()), old=$("quoteProduct").value;
-   let found=items.filter(p=>norm([p.id,p.nombre,p.categoria,p.codigoQR,p.codigoBarras].join(" ")).includes(term));
-   const el=$("quoteProduct");el.replaceChildren(new Option("Selecciona un producto",""));
-   for(const p of found.slice(0,80))el.append(new Option(p.nombre+" · "+p.id+" · "+money(effective(p).price),p.id));
-   if(found.slice(0,80).some(x=>x.id===old))el.value=old;else if(found.length===1)el.value=found[0].id;
-   $("quoteMatches").textContent=found.length+(found.length===1?" producto":" productos")+(found.length>80?" · escribe una referencia o nombre para reducir resultados":"");
-   variants();
+  async function search(){
+   const raw=$("quoteSearchProduct").value.trim(),old=$("quoteProduct").value,g=++searchGen;
+   searching=true;$("quoteMatches").textContent="Buscando productos…";controls();
+   try{
+    const page=await cloud.adminPage({search:raw,limit:60});
+    if(g!==searchGen||!dlg.open)return;
+    items=page.items;const el=$("quoteProduct");el.replaceChildren(new Option("Selecciona un producto",""));
+    for(const p of items)el.append(new Option(p.nombre+" · "+p.id+" · "+money(effective(p).price),p.id));
+    if(items.some(x=>x.id===old))el.value=old;else if(items.length===1)el.value=items[0].id;
+    $("quoteMatches").textContent=items.length+(items.length===1?" producto":" productos")+(page.next!==null?" · escribe una referencia o nombre para reducir resultados":"");
+    variants();
+   }catch(err){if(g===searchGen){items=[];$("quoteProduct").replaceChildren(new Option("No disponible",""));variants();$("quoteMatches").textContent=err.message;}}
+   finally{if(g===searchGen){searching=false;controls();}}
   }
   function renderDraft(){
    const list=$("quoteCart");list.replaceChildren();
@@ -77,9 +82,9 @@ window.STORE_QUOTES=(()=>{
     today=response.today;total=response.total;rows=response.rows;drawRows();
     if(offset>=total&&offset>0){offset=0;return await load(refresh,success);}
     if(refresh){
-     const [state,offers]=await Promise.all([cloud.publicCatalog(),cloud.publicPromotions()]);
-     if(!state.initialized||!Array.isArray(state.items)||!Array.isArray(offers))throw Error("Catálogo no disponible.");
-     items=state.items;rules=offers;ready=!state.demo;
+     const [state,offers]=await Promise.all([cloud.catalogState(),cloud.publicPromotions()]);
+     if(!state.initialized||!Array.isArray(offers))throw Error("Catálogo no disponible.");
+     items=[];rules=offers;ready=!state.demo;
      if(!requestId)reset();else{search();renderDraft();}
      $("quoteValidUntil").min=today;$("quoteValidUntil").max=addDate(today,30);
      if(!ready){msg("Publica el catálogo real antes de crear cotizaciones.",true);return;}
@@ -109,9 +114,9 @@ window.STORE_QUOTES=(()=>{
   }
   $("quotesOpen").onclick=()=>{if(dlg.open)return;dlg.showModal();show("editor");offset=0;load(true);};
   $("quotesClose").onclick=()=>{if(!busy)dlg.close();};dlg.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
-  $("quoteSearchProduct").oninput=search;$("quoteProduct").onchange=variants;$("quoteSize").onchange=available;$("quoteColor").onchange=available;$("quoteDelivery").onchange=delivery;
+  $("quoteSearchProduct").oninput=()=>{searchGen++;clearTimeout(searchTimer);searching=true;controls();searchTimer=setTimeout(search,250);};$("quoteProduct").onchange=variants;$("quoteSize").onchange=available;$("quoteColor").onchange=available;$("quoteDelivery").onchange=delivery;
   $("quoteAdd").onclick=()=>{
-   if(busy||!ready)return;const p=getProduct(),size=$("quoteSize").value,color=$("quoteColor").value,qty=Number($("quoteQuantity").value);
+   if(busy||searching||!ready)return;const p=getProduct(),size=$("quoteSize").value,color=$("quoteColor").value,qty=Number($("quoteQuantity").value);
    if(!p||!Number.isSafeInteger(qty)||qty<1||qty>99||qty>S.remaining(p,draft,size,color))return msg("Revisa la variante y cantidad disponible.",true);
    const price=effective(p).price,same=draft.find(x=>x.id===p.id&&x.size===size&&x.color===color);
    if(same){if(same.qty+qty>99||same.unit_price!==price)return msg("Cantidad máxima 99 o precio cambiado. Quita la línea y agrégala nuevamente.",true);same.qty+=qty;}
@@ -123,11 +128,15 @@ window.STORE_QUOTES=(()=>{
   $("quoteSearchForm").onsubmit=e=>{e.preventDefault();if(!busy){offset=0;load();}};
   $("quotePrev").onclick=()=>{if(!busy&&offset>0){offset-=25;load();}};$("quoteNext").onclick=()=>{if(!busy&&offset+25<total){offset+=25;load();}};
   form.onsubmit=async e=>{
-   e.preventDefault();if(busy||!ready||!draft.length||!form.reportValidity())return;
+   e.preventDefault();if(busy||searching||!ready||!draft.length||!form.reportValidity())return;
    if(hasChanges())return msg("Publica o respalda primero los cambios pendientes del inventario.",true);
    const cust=customer(),until=$("quoteValidUntil").value;
    if(!cust.consent||!cust.name||!cust.city||until<today||until>addDate(today,30))return msg("Comprueba datos del cliente, autorización y vigencia.",true);
-   if(draft.some(x=>{const p=items.find(y=>y.id===x.id);return !p||p.nombre!==x.name||effective(p).price!==x.unit_price;}))return msg("El precio o producto cambió. Quita las líneas afectadas y agrégalas nuevamente.",true);
+   busy=true;controls();let checked;
+   try{const [fresh,offers]=await Promise.all([cloud.catalogItems(draft.map(x=>x.id)),cloud.publicPromotions()]);rules=offers;checked=fresh;}
+   catch(err){return msg("No se pudieron verificar los productos: "+err.message,true);}
+   finally{busy=false;controls();}
+   if(draft.some(x=>{const p=checked.find(y=>y.id===x.id);return !p||p.nombre!==x.name||effective(p).price!==x.unit_price;}))return msg("El precio o producto cambió. Quita las líneas afectadas y agrégalas nuevamente.",true);
    if(!confirm("¿Guardar la cotización por "+money(draftSum())+"? No reserva ni descuenta inventario."))return;
    busy=true;controls();msg("Guardando cotización…");
    try{

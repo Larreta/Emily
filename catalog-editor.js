@@ -6,7 +6,7 @@ function init(api){
  let fullScan=false,replacingId=null,replacementRef=null,scanReplaceId=null,editingId=null,imageSrc="",rowMemory=new Map(),imageBusy=false,photoSession=0,stream=null,scanSession=0,activeLabel=null,activeVariant=null,registrationLabel=false,pending=null,searching=false,lookupGeneration=0,ops=0,entered=0,sold=0;
  const editor=$("productEditor"),scanner=$("scanDialog"),label=$("labelDialog");
  function populateCategories(){
-  $("categoryOptions").innerHTML=[...new Set(api.items().map(p=>p.categoria))].map(x=>'<option value="'+esc(x)+'"></option>').join("");
+  $("categoryOptions").innerHTML=[...new Set([...(api.categories?.()||[]),...api.items().map(p=>p.categoria)])].map(x=>'<option value="'+esc(x)+'"></option>').join("");
   populateTypes();
  }
  function populateTypes(){
@@ -228,13 +228,18 @@ function init(api){
   const v=exact||(S.hasVariants(p)?result.row:null);
   scanStatus((action==="entry"?"+":"−")+qty+" · "+p.nombre+" · "+price(p)+(v?" · "+v.talla+" / "+v.color:"")+" · "+(v&&!S.hasVariants(p)?"Stock compartido: ":"Stock actual: ")+result.stock+".","success");
  }
- function scanText(text){
+ async function scanText(text){
   if(pending||searching){scanStatus(searching?"Espera la consulta del código.":"Confirma o cancela la operación pendiente.","error");return;}
   stopCam();
   const raw=String(text??"").trim();$("scanInput").value=raw;
   if(!raw){scanStatus("Introduce o escanea un código.","error");return;}
   if(raw.length>512){scanStatus("El código es demasiado largo (máximo 512 caracteres).","error");return;}
   try{
+   if(api.lookup&&!C.isRetired(api.items(),raw)&&!C.knownReference(api.items(),raw)){
+    searching=true;const generation=++lookupGeneration;lockScan(true);scanStatus("Buscando en el inventario de Emily…");
+    try{await api.lookup(raw);}finally{if(generation===lookupGeneration){searching=false;lockScan(false);}}
+    if(!scanner.open||generation!==lookupGeneration)return;
+   }
    if(scanReplaceId){scanForReplacement(raw);return;}
    if(C.isRetired(api.items(),raw))throw Error("Este código pertenece a un producto reemplazado. Utiliza la etiqueta del producto nuevo.");
    const data=C.registrationData(raw),action=mode(),qty=action==="consult"?0:quantity();

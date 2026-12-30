@@ -138,6 +138,10 @@ window.EMILY_CATALOG=(()=>{
     return findCode(items,raw)||items.find(p=>matchReference(p.id,raw)||matchReference(p.codigoQR,raw));
   }
   function nextId(items){
+    if(window.EMILY_PAGED_CATALOG){
+      const bytes=new Uint8Array(10);crypto.getRandomValues(bytes);
+      return "EMI-"+Array.from(bytes,n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
+    }
     const used=new Set(items.map(p=>code(p.id)));let i=1;
     while(used.has("EMI-"+String(i).padStart(5,"0"))||isRetired(items,"EMI-"+String(i).padStart(5,"0")))i++;
     return "EMI-"+String(i).padStart(5,"0");
