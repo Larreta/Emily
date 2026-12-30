@@ -12,10 +12,20 @@ window.STORE_ORDERS_ADMIN=(()=>{
   dialog.dataset.ready="true";
   let offset=0,total=0,generation=0,busy=false,rows=[];
   const status=(s,kind="")=>{$("ordersStatus").textContent=s;$("ordersStatus").className="status "+kind;};
+  function orderTags(o){
+   const c=o.customer||{},q=c.shipping_quote,paid=Boolean(c.payphone?.paid_at);
+   if(c.channel==="pos")return '<div class="order-context"><span>Mostrador</span></div>';
+   const dest=window.EMILY_SHIPPING?.destination(c.city||"");
+   const international=dest&&dest.country!=="EC";
+   const card=/^Preferencia de pago: tarjeta Payphone\./i.test(c.notes||"");
+   const fresh=q?.currency==="USD"&&Number.isFinite(new Date(q.expires_at).getTime())&&new Date(q.expires_at)>new Date();
+   const delivery=c.delivery==="Retiro a coordinar"?"Retiro":c.delivery==="Envío a domicilio"?(fresh?(international&&q.export_approved?"Exportación aprobada":"Envío cotizado"):q?"Cotización vencida":"Envío por cotizar"):"Entrega por confirmar";
+   return '<div class="order-context"><span>'+esc(international?"Internacional":"Nacional")+'</span><span class="'+(paid?"order-tag-paid":"")+'">'+esc(paid?"Tarjeta pagada":card?"Tarjeta solicitada":"Por correo")+'</span><span>'+esc(delivery)+'</span></div>';
+  }
   const buttons=(o)=>{
    const paid=Boolean(o.customer?.payphone?.paid_at);
    const button=(a,t,kind="secondary")=>'<button type="button" class="'+kind+'" data-order-action="'+a+'" data-order-id="'+esc(o.id)+'">'+t+'</button>';
-   if(o.status==="pending")return (!o.demo&&o.lines.length&&o.customer?.delivery==="Envío a domicilio"&&cloud.accessRole?.()==="admin"&&window.EMILY_SHIPPING_ADMIN?button("shipping","Cotizar envío"):"")+(o.demo||!o.lines.length?"":button("confirm","Confirmar venta","primary"))+button("cancel",o.lines.length?"Cancelar solicitud":"Cerrar consulta");
+   if(o.status==="pending")return (!o.demo&&o.lines.length&&o.customer?.delivery==="Envío a domicilio"&&cloud.accessRole?.()==="admin"&&window.EMILY_SHIPPING_ADMIN?button("shipping",o.customer?.shipping_quote?"Ver / actualizar envío":"Cotizar envío"):"")+(o.demo||!o.lines.length?"":button("confirm","Confirmar venta","primary"))+button("cancel",o.lines.length?"Cancelar solicitud":"Cerrar consulta");
    if(o.status==="confirmed")return (paid?"":button("return","Devolución o cambio"))+ (o.customer.delivery==="Envío a domicilio"?button("ship","Marcar enviado"):"")+button("deliver","Marcar entregado");
    if(o.status==="shipped")return button("deliver","Marcar entregado")+(paid?"":button("return","Devolución o cambio"));
    if(o.status==="delivered")return paid?"":button("return","Devolución o cambio");
@@ -31,7 +41,7 @@ window.STORE_ORDERS_ADMIN=(()=>{
     const payment=c.payphone?.paid_at?'<div class="return-summary"><strong>Pago Payphone aprobado · '+money(c.payphone.amount)+'</strong><p>Productos: '+money(o.total)+' · Envío: '+money(c.payphone.shipping)+'</p><p>Consulta Payphone para gestionar un reembolso; no registres una devolución sin verificarlo.</p></div>':"";
     const rec=o.return_record?.details;
     const returnInfo=rec?'<div class="return-summary"><strong>'+ (rec.kind==="exchange"?"Cambio":"Devolución")+'</strong><p>Motivo: '+esc(rec.reason)+'</p><p>Unidades repuestas: '+esc(rec.restocked)+' de '+esc(rec.units)+' · No repuestas: '+esc(Number(rec.units)-Number(rec.restocked))+'</p><p>'+esc(date(o.return_record.created_at))+'</p></div>':o.status==="returned"?'<p class="small-help">Devolución anterior, sin detalle de reposición.</p>':"";
-    return '<details class="order-card" data-id="'+esc(o.id)+'" '+(expanded.has(String(o.id))?"open":"")+'><summary><div><strong>'+number(o.id)+'</strong><span>'+esc(c.name)+' · '+esc(date(o.created_at))+'</span></div><div class="order-card-right"><strong>'+money(o.total)+'</strong><span class="order-pill order-'+esc(o.status)+'">'+esc(labels[o.status])+(o.demo?' · Prueba':'')+'</span></div></summary><div class="order-detail"><dl class="order-contact"><div><dt>Teléfono</dt><dd>'+esc(c.phone)+'</dd></div><div><dt>Correo</dt><dd><a href="mailto:'+esc(encodeURIComponent(c.email||"").replace(/%40/g,"@"))+'">'+esc(c.email)+'</a></dd></div><div><dt>Ciudad</dt><dd>'+esc(c.city)+'</dd></div><div><dt>Entrega</dt><dd>'+esc(c.delivery)+'</dd></div>'+(c.address?'<div class="order-wide"><dt>Dirección</dt><dd>'+esc(c.address)+'</dd></div>':"")+(c.quote_ref?'<div class="order-wide"><dt>Origen</dt><dd>Cotización '+esc(c.quote_ref)+'</dd></div>':"")+(c.notes?'<div class="order-wide"><dt>Observaciones</dt><dd>'+esc(c.notes)+'</dd></div>':"")+'</dl><ul class="order-lines">'+articles+'</ul><p class="small-help">'+esc(description)+'</p>'+payment+returnInfo+'<div class="order-buttons">'+buttons(o)+'</div></div></details>';
+    return '<details class="order-card" data-id="'+esc(o.id)+'" '+(expanded.has(String(o.id))?"open":"")+'><summary><div><strong>'+number(o.id)+'</strong><span>'+esc(c.name)+' · '+esc(date(o.created_at))+'</span>'+orderTags(o)+'</div><div class="order-card-right"><strong>'+money(o.total)+'</strong><span class="order-pill order-'+esc(o.status)+'">'+esc(labels[o.status])+(o.demo?' · Prueba':'')+'</span></div></summary><div class="order-detail"><dl class="order-contact"><div><dt>Teléfono</dt><dd>'+esc(c.phone)+'</dd></div><div><dt>Correo</dt><dd><a href="mailto:'+esc(encodeURIComponent(c.email||"").replace(/%40/g,"@"))+'">'+esc(c.email)+'</a></dd></div><div><dt>Ciudad</dt><dd>'+esc(c.city)+'</dd></div><div><dt>Entrega</dt><dd>'+esc(c.delivery)+'</dd></div>'+(c.address?'<div class="order-wide"><dt>Dirección</dt><dd>'+esc(c.address)+'</dd></div>':"")+(c.quote_ref?'<div class="order-wide"><dt>Origen</dt><dd>Cotización '+esc(c.quote_ref)+'</dd></div>':"")+(c.notes?'<div class="order-wide"><dt>Observaciones</dt><dd>'+esc(c.notes)+'</dd></div>':"")+'</dl><ul class="order-lines">'+articles+'</ul><p class="small-help">'+esc(description)+'</p>'+payment+returnInfo+'<div class="order-buttons">'+buttons(o)+'</div></div></details>';
    }).join("")||'<p class="empty">No hay pedidos en este filtro.</p>';
   }
   async function load({keepStatus=false}={}){
@@ -54,11 +64,14 @@ window.STORE_ORDERS_ADMIN=(()=>{
    }catch(err){if(g===generation){list.textContent="";status(err.message,"error");}}
    finally{if(g===generation)$("ordersReload").disabled=false;}
   }
-  $("ordersOpen").addEventListener("click",()=>{if(!dialog.open)dialog.showModal();offset=0;load();});
+  $("ordersOpen").addEventListener("click",()=>{$("ordersHub").hidden=cloud.accessRole?.()!=="admin";if(!dialog.open)dialog.showModal();offset=0;load();});
+  for(const [shortcut,button] of [["ordersShippingShortcut","shippingOpen"],["ordersPaymentShortcut","paymentTestOpen"]]){
+   $(shortcut).addEventListener("click",()=>{if(busy||cloud.accessRole?.()!=="admin")return;dialog.close();$(button).click();});
+  }
   $("ordersClose").addEventListener("click",()=>{if(!busy)dialog.close();});
   dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
   $("ordersReload").addEventListener("click",()=>load());
-  document.addEventListener("emily:shipping-quoted",e=>{const row=rows.find(x=>String(x.id)===String(e.detail?.id));if(row&&e.detail?.quote){row.customer={...row.customer,shipping_quote:e.detail.quote};}});
+  document.addEventListener("emily:shipping-quoted",e=>{const row=rows.find(x=>String(x.id)===String(e.detail?.id));if(row&&e.detail?.quote){row.customer={...row.customer,shipping_quote:e.detail.quote};render(rows);}});
   $("ordersFilter").addEventListener("change",()=>{offset=0;load();});
   $("ordersSearchForm").addEventListener("submit",e=>{e.preventDefault();offset=0;load();});
   $("ordersPrev").addEventListener("click",()=>{if(offset>0){offset=Math.max(0,offset-30);load();}});

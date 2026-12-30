@@ -70,9 +70,9 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   window.EMILY_THEME_BOOT={finish:finish};
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=movil17">
+<link rel="stylesheet" href="styles.css?v=movil17"><link rel="stylesheet" href="emily-checkout.css?v=1">
 <link rel="stylesheet" href="promotions.css?v=movil17">
-  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=checkout2" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=tarifas1" defer></script><script src="emily-shipping.js?v=1" defer></script><script src="app.js?v=exportec1" defer></script>
+  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=checkout2" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=tarifas1" defer></script><script src="emily-shipping.js?v=1" defer></script><script src="app.js?v=checkout30" defer></script>
 <link rel="stylesheet" href="mobile.css?v=movil17">
 <style>
 /* Compartir productos: controles cómodos para ratón y pantalla táctil. */
@@ -173,36 +173,35 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
     </section>
     <section id="pedido" class="order-section">
       <div class="content-width order-grid">
-        <div class="order-intro">
-          <span class="eyebrow">Tu compra, a tu manera</span><h2>Solicita tu pedido.</h2><p>Elige tus favoritos y déjanos tus datos. Confirma tu pedido por correo y consulta el pago con tarjeta cuando tu total y entrega estén confirmados.</p>
-          <div class="steps">
-            <div><span class="step-number">01</span><div><strong>Elige tus favoritos</strong><p>Agrega productos, tallas y cantidades.</p></div></div>
-            <div><span class="step-number">02</span><div><strong>Completa tus datos</strong><p>Indícanos cómo podemos contactarte.</p></div></div>
-            <div><span class="step-number">03</span><div><strong>Envía tu solicitud</strong><p>Recibirás atención para confirmar tu pedido.</p></div></div>
-          </div>
+        <div class="order-intro checkout-intro">
+          <span class="eyebrow">Emily · Compra online</span><h2>Finaliza tu pedido.</h2><p>Elige tu entrega y forma de pago. Confirmaremos el total antes de cobrar.</p>
+          <div class="checkout-summary-card"><div class="checkout-summary-heading"><h3>Mi bolsa</h3><button class="text-link" id="editCart" type="button">Editar</button></div>
           <div class="order-summary" id="orderSummary" aria-live="polite"></div>
-          <button class="text-link" id="editCart" type="button">Editar mi bolsa <span>↗</span></button>
+          <div class="checkout-costs"><div class="price-notice"><span>Productos</span><strong id="formTotal">$0.00</strong></div><div class="shipping-line"><span>Envío</span><strong id="shippingEstimate">Por cotizar</strong></div><div class="checkout-total-line"><strong id="checkoutTotalLabel">Subtotal</strong><strong id="checkoutTotal">$0.00</strong></div><p id="shippingHelp" class="small muted" aria-live="polite">Confirmaremos el costo de envío antes del pago.</p></div></div>
         </div>
-        <form id="orderForm" class="order-form">
-          <h3>Datos de tu pedido</h3><fieldset class="customer-payment-options" id="customerPaymentChoice">
-            <legend id="customerPaymentTitle">Elige cómo hacer tu compra</legend>
-            <label class="customer-payment-option"><input type="radio" name="payment_method" value="email" id="payEmail" checked><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><strong>Pedido por correo</strong><small>Envía tu solicitud. Emily coordinará el pago y la entrega contigo.</small></div></label>
-            <label class="customer-payment-option"><input type="radio" name="payment_method" value="card" id="payCard" disabled aria-describedby="cardAvailability"><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><div><strong>Pagar con tarjeta</strong><small>Payphone · VISA · MASTERCARD · Nacional e internacional</small><span class="customer-payment-state" id="cardAvailability" aria-live="polite">Consultando disponibilidad</span></div></label>
-            <p id="cardChoiceHelp" class="customer-payment-note" role="status">El pago se gestionará desde el pedido una vez confirmado el total.</p>
-            <a href="#seguimiento" class="customer-payment-link">¿Ya tienes un pedido? Consulta su estado y pago.</a>
-          </fieldset><p class="muted small">Los campos marcados con * son obligatorios.</p>
+        <form id="orderForm" class="order-form checkout-form">
+          <section class="checkout-step"><div class="checkout-step-heading"><span class="checkout-step-number">1</span><div><h3>¿Dónde recibes tu compra?</h3><p id="checkoutRoute" class="checkout-route" aria-live="polite">Ecuador · Compra nacional</p></div></div>
           <div class="form-grid">
-            <label>Nombre y apellido *<input name="nombre" required autocomplete="name" maxlength="100" placeholder="Tu nombre completo"></label>
-            <label>Teléfono / WhatsApp *<input name="telefono" type="tel" required autocomplete="tel" maxlength="30" placeholder="+593 99 123 4567"></label>
-            <label class="full">Correo electrónico *<input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="nombre@correo.com"></label>
-            <label>País de destino *<select id="shippingCountry" name="pais" required autocomplete="country"><option value="EC">Ecuador</option></select></label><label>Ciudad *<input name="ciudad" required autocomplete="address-level2" maxlength="55" placeholder="Ciudad de entrega"></label>
-            <label>Entrega *<select name="entrega" id="delivery" required><option value="" disabled selected>Selecciona</option><option>Envío a domicilio</option><option>Retiro a coordinar</option></select></label>
+            <label>País de destino *<select id="shippingCountry" name="pais" required autocomplete="country"><option value="EC">Ecuador</option></select></label>
+            <label>Ciudad *<input name="ciudad" required autocomplete="address-level2" maxlength="55" placeholder="Ciudad de entrega"></label>
+            <label class="full">Forma de entrega *<select name="entrega" id="delivery" required><option value="" disabled selected>Selecciona la entrega</option><option>Envío a domicilio</option><option>Retiro a coordinar</option></select></label>
             <label id="regionWrap" hidden>Provincia / estado<input name="provincia" id="shippingRegion" autocomplete="address-level1" maxlength="40" disabled placeholder="Provincia, estado o región"></label><label id="postalWrap" hidden>Código postal<input name="postal" id="shippingPostal" autocomplete="postal-code" maxlength="20" disabled placeholder="Si corresponde"></label><label class="full" id="addressWrap" hidden>Sector / dirección *<input name="direccion" id="address" autocomplete="street-address" maxlength="130" placeholder="Dirección o referencia de entrega"></label>
-            <label class="full">¿Deseas algo adicional? <span class="muted">(opcional)</span><textarea name="observaciones" id="notes" rows="4" maxlength="1000" placeholder="Describe un producto que buscas, color, talla, indicaciones…"></textarea></label>
-          </div>
+          </div></section>
+          <section class="checkout-step"><div class="checkout-step-heading"><span class="checkout-step-number">2</span><div><h3>Tus datos de contacto</h3><p>Te avisaremos cuando el pedido esté listo.</p></div></div>
+          <div class="form-grid">
+            <label class="full">Nombre y apellido *<input name="nombre" required autocomplete="name" maxlength="100" placeholder="Tu nombre completo"></label>
+            <label>Teléfono / WhatsApp *<input name="telefono" type="tel" required autocomplete="tel" maxlength="30" placeholder="+593 99 123 4567"></label>
+            <label>Correo electrónico *<input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="nombre@correo.com"></label>
+            <label class="full">Observaciones (opcional)<textarea name="observaciones" id="notes" rows="2" maxlength="1000" placeholder="Talla, color, indicaciones o productos que buscas…"></textarea></label>
+          </div></section>
+          <section class="checkout-step"><div class="checkout-step-heading"><span class="checkout-step-number">3</span><div><h3>¿Cómo prefieres pagar?</h3><p>Elige la opción que te resulte más cómoda.</p></div></div>
+          <fieldset class="customer-payment-options" id="customerPaymentChoice" aria-label="Forma de pago">
+            <legend class="checkout-sr-only" id="customerPaymentTitle">Forma de pago</legend>
+            <label class="customer-payment-option"><input type="radio" name="payment_method" value="card" id="payCard" disabled aria-describedby="cardAvailability"><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><div><strong>Tarjeta de crédito o débito</strong><small>Visa · Mastercard · Payphone</small><span class="customer-payment-state" id="cardAvailability" aria-live="polite">Consultando disponibilidad</span></div></label>
+            <label class="customer-payment-option"><input type="radio" name="payment_method" value="email" id="payEmail" checked><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><strong>Coordinar por correo</strong><small>Envía tu pedido y acuerda el pago y la entrega con Emily.</small></div></label>
+            <p id="cardChoiceHelp" class="customer-payment-note" role="status">El pago se gestionará desde el pedido una vez confirmado el total.</p>
+          </fieldset></section>
           <label class="consent"><input type="checkbox" name="consentimiento" required><span>Autorizo el uso de mis datos de contacto y entrega para gestionar mi solicitud de compra. No incluyas datos bancarios en observaciones.</span></label>
-          <div class="price-notice"><span>Subtotal de productos</span><strong id="formTotal">$0.00</strong></div><div class="emily-shipping-summary" aria-live="polite"><div class="shipping-line"><span>Envío</span><strong id="shippingEstimate">Por cotizar</strong></div><p id="shippingHelp">Selecciona el destino y la forma de entrega. Confirmaremos cobertura y costo antes de solicitar el pago.</p></div>
-          
           <button type="submit" id="submitOrder" disabled class="btn btn-dark submit-button">Comprobando pedidos…</button>
           <p class="small muted" id="submissionHelp">Comprobando disponibilidad del formulario. No se realiza ningún cobro en esta página.</p>
           <p id="formStatus" class="status" role="status" aria-live="polite" hidden></p>
@@ -212,7 +211,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
             <label>Código privado<input id="receiptTrackingCode" type="text" readonly autocomplete="off" spellcheck="false"></label>
             <label>Enlace privado<input id="receiptTrackingLink" type="text" readonly autocomplete="off" spellcheck="false"></label>
             <button id="receiptTrackingCopy" type="button" class="btn btn-dark">Copiar enlace de seguimiento</button>
-            <a id="receiptTrackingOpen" class="btn btn-outline" href="#seguimiento">Consultar mi pedido</a>
+            <a id="receiptTrackingOpen" class="btn btn-outline" href="#seguimiento">Consultar pedido y pago</a>
             <p id="receiptTrackingCopyStatus" class="small muted" role="status"></p>
           </section>
         </form>
@@ -221,13 +220,13 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 
     <section id="seguimiento" class="order-section" aria-labelledby="trackingHeading">
       <div class="content-width order-grid">
-        <div class="order-intro"><span class="eyebrow">Seguimiento</span><h2 id="trackingHeading">Consultar mi pedido</h2><p>Consulta el estado de tu compra en cualquier momento.</p><p class="small muted">Introduce el número de pedido y el código privado que recibiste. Si no guardaste el código, contacta a Emily.</p></div>
+        <div class="order-intro"><span class="eyebrow">Seguimiento</span><h2 id="trackingHeading">Mi pedido y pago.</h2><p>Consulta el estado, revisa el costo de entrega y paga con tarjeta cuando el total esté confirmado.</p><p class="small muted">Introduce el número de pedido y el código privado que recibiste. Si no guardaste el código, contacta a Emily.</p></div>
         <form id="trackingForm" class="order-form">
           <label for="trackingNumber">Número de pedido<input id="trackingNumber" type="text" maxlength="20" placeholder="Ej. PED-000123" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
           <label for="trackingCode">Código privado de seguimiento<input id="trackingCode" type="text" maxlength="36" placeholder="Pega tu código completo" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-          <button id="trackingSubmit" type="submit" class="btn btn-dark submit-button">Consultar estado</button>
+          <button id="trackingSubmit" type="submit" class="btn btn-dark submit-button">Consultar pedido</button>
           <p id="trackingResult" class="status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
-          <section id="trackingPayment" hidden aria-label="Pago del pedido"><strong id="trackingPaymentTotal"></strong><p id="trackingPaymentNote"></p><button type="button" id="trackingPaymentStart" class="primary">Pagar con tarjeta</button><p id="trackingPaymentStatus" role="status" aria-live="polite"></p><a id="trackingPaymentLink" class="secondary" referrerpolicy="origin" hidden>Abrir pago seguro en Payphone</a></section>
+          <section id="trackingQuote" class="checkout-tracking-quote" hidden aria-label="Resumen del pedido"><h3>Resumen del pedido</h3><div><span>Productos</span><strong id="trackingProducts"></strong></div><div><span>Envío</span><strong id="trackingShipping"></strong></div><div class="checkout-total-line"><strong>Total cotizado</strong><strong id="trackingQuotedTotal"></strong></div><p id="trackingQuoteNote" class="small"></p></section><section id="trackingPayment" hidden aria-label="Pago del pedido"><strong id="trackingPaymentTotal"></strong><p id="trackingPaymentNote"></p><button type="button" id="trackingPaymentStart" class="btn btn-dark">Pagar con tarjeta</button><p id="trackingPaymentStatus" role="status" aria-live="polite"></p><a id="trackingPaymentLink" class="btn btn-dark" referrerpolicy="origin" hidden>Abrir pago seguro en Payphone</a></section>
         </form>
       </div>
     </section>
@@ -240,7 +239,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   <dialog id="cartDialog" class="cart-dialog" aria-labelledby="cartHeading">
     <div class="drawer-head"><div><span class="eyebrow">Tu selección</span><h2 id="cartHeading">Mi bolsa</h2></div><button class="close-button static" data-close="cartDialog" aria-label="Cerrar bolsa">×</button></div>
     <div id="cartItems" class="cart-items"></div>
-    <div class="cart-bottom"><div class="cart-total"><span>Subtotal</span><strong id="cartTotal">$0.00</strong></div><p class="small muted">La solicitud no reserva unidades. Disponibilidad y entrega por confirmar.</p><div class="cart-payment-actions"><button class="btn btn-dark" id="checkoutButton" type="button">Pedido por correo <span>Coordinar el pago y la entrega</span></button><button class="btn card-pay-button" id="cartCardButton" type="button">Pagar con tarjeta <span id="cartCardStatus">Payphone · Consultando disponibilidad</span></button></div><p class="cart-payment-mini">El envío y el total se confirman antes de cobrar.</p><button class="text-link" data-close="cartDialog">Seguir comprando</button></div>
+    <div class="cart-bottom"><div class="cart-total"><span>Subtotal</span><strong id="cartTotal">$0.00</strong></div><p class="small muted">La solicitud no reserva unidades. Disponibilidad y entrega por confirmar.</p><div class="cart-payment-actions"><button class="btn btn-dark" id="checkoutButton" type="button">Continuar compra <span>Elige la entrega y el pago</span></button></div><p class="cart-payment-mini">El envío y el total se confirman antes de cobrar.</p><button class="text-link" data-close="cartDialog">Seguir comprando</button></div>
   </dialog>
   <dialog id="mailDialog" class="mail-dialog" aria-labelledby="mailHeading">
     <button class="close-button" data-close="mailDialog" aria-label="Cerrar">×</button>

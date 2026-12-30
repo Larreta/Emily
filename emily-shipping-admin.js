@@ -2,6 +2,25 @@
 window.EMILY_SHIPPING_ADMIN=(()=>{
  const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
  let target=null,initialized=false,saving=false,rateReady=false;
+ // Transport providers have no activated credentials. Only official manual quotation links
+ // are used; an authenticated server-side quote adapter can be connected later.
+ const providers=Object.freeze({
+  manual:{name:"",url:"",help:"Consulta la tarifa real del transportista elegido y registra su costo."},
+  servientrega:{name:"Servientrega",url:"https://www.servientrega.com.ec/Cotizador/Nacional",help:"Cotiza envíos nacionales de Ecuador en el sitio oficial. La API requiere una cuenta habilitada."},
+  dhl:{name:"DHL Express",url:"https://mydhl.express.dhl/ec/es/home.html",help:"Cotiza la ruta con DHL Express. MyDHL API requiere una cuenta comercial y acceso autorizado."}
+ });
+ function providerUI(){
+  const key=$("shipProvider").value,provider=providers[key]||providers.manual;
+  const local=$("shipOriginCountry").value==="EC"&&$("shipDestCountry").value==="EC";
+  $("shipProviderState").textContent=key==="manual"?"Cotización manual":"Cotización manual · API sin conectar";
+  $("shipProviderHelp").textContent=key==="servientrega"&&!local?"Este cotizador corresponde a Ecuador nacional. Para esta ruta confirma el servicio internacional o elige DHL.":provider.help;
+  const link=$("shipProviderSite"),url=key==="servientrega"&&!local?"":provider.url;
+  link.hidden=!url;if(url)link.href=url;else link.removeAttribute("href");
+ }
+ function packageText(){
+  const route=id=>shipping().name($(id).value);
+  return ["Emily · Datos para cotizar", "Origen: "+$("shipOriginCity").value+", "+route("shipOriginCountry")+($("shipOriginPostal").value?" · CP "+$("shipOriginPostal").value:""),"Destino: "+$("shipDestCity").value+", "+route("shipDestCountry")+($("shipDestPostal").value?" · CP "+$("shipDestPostal").value:""),"Peso (kg): "+($("shipWeight").value||"Por confirmar"),"Largo × ancho × alto (cm): "+["shipLength","shipWidth","shipHeight"].map(id=>$(id).value||"?").join(" × ")].join("\n");
+ }
  const shipping=()=>window.EMILY_SHIPPING,prices=()=>window.EMILY_PRICE;
  const admin=()=>window.EMILY_CLOUD?.accessRole()==="admin";
  function ready(){
@@ -13,6 +32,8 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   new MutationObserver(sync).observe($("adminMain"),{attributes:true,attributeFilter:["hidden"]});sync();
   button.onclick=()=>open();$("shippingClose").onclick=()=>{if(!saving)dialog.close();};
   dialog.addEventListener("cancel",e=>{if(saving)e.preventDefault();});
+  $("shipProvider").addEventListener("change",()=>{const provider=providers[$("shipProvider").value];if(provider?.name)$("shipCarrier").value=provider.name;else $("shipCarrier").value="";providerUI();});
+  $("shipCopyPackage").onclick=async()=>{if(!admin())return;try{await navigator.clipboard.writeText(packageText());$("shipPackageStatus").textContent="Datos copiados. Verifica el peso y las dimensiones antes de cotizar.";}catch{$("shippingQuoteText").value=packageText();$("shippingQuoteText").hidden=false;$("shippingQuoteText").focus();$("shippingQuoteText").select();$("shipPackageStatus").textContent="Datos seleccionados para copiar.";}};
   $("shippingForm").addEventListener("input",update);
   $("shippingForm").addEventListener("change",update);
   $("shippingForm").addEventListener("submit",async evt=>{
@@ -43,6 +64,7 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   return true;
  }
  function update(){
+  providerUI();
   const productsRaw=$("shipProducts").value,cost=$("shipCost").value,products=Number(productsRaw);
   const domestic=$("shipOriginCountry").value==="EC"&&$("shipDestCountry").value==="EC";
   const exportRoute=Boolean(target)&&$("shipOriginCountry").value==="EC"&&$("shipDestCountry").value!==""&&$("shipDestCountry").value!=="EC";
@@ -77,12 +99,16 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   $("shipOriginCountry").value="EC";$("shipDestCountry").value=dest.country;$("shipDestCity").value=dest.city;
   $("shippingOrderLabel").textContent=target?target.ref+" · El importe de productos está tomado del pedido.":"Cotiza desde cualquier país de origen.";
   $("shipDuties").selectedIndex=0;
+  $("shipPackageStatus").textContent="";
+  const postal=String(order?.customer?.address||"").match(/ · CP ([^·]+)$/);if(postal)$("shipDestPostal").value=postal[1].trim();
+  $("shipProvider").value=dest.country==="EC"?"servientrega":"dhl";
+  $("shipCarrier").value=providers[$("shipProvider").value].name;
   const q=target?.quote;
   if(q?.currency==="USD"){
    if(shipping().name(q.origin_country))$("shipOriginCountry").value=q.origin_country;
    if(shipping().name(q.destination_country))$("shipDestCountry").value=q.destination_country;
    $("shipOriginCity").value=q.origin_city||"";$("shipDestCity").value=q.destination_city||"";
-   $("shipCarrier").value=q.carrier||"";$("shipCost").value=Number(q.cost).toFixed(2);
+   $("shipCarrier").value=q.carrier||""; $("shipProvider").value=/servientrega/i.test(q.carrier||"")?"servientrega":/dhl/i.test(q.carrier||"")?"dhl":"manual";$("shipCost").value=Number(q.cost).toFixed(2);
    $("shipDuties").selectedIndex=Math.max(0,["pending","included","buyer"].indexOf(q.duties));
    $("shipExportApprove").checked=Boolean(q.export_approved);
    $("shipExportRef").value=q.export_reference||"";
