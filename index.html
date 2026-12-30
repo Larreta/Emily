@@ -46,6 +46,8 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 #catalogPrevious[hidden],#loadMore[hidden],#loadMoreWrap[hidden]{display:none!important}
 #loadMoreWrap .btn{margin:4px;min-height:44px;max-width:calc(100% - 8px);white-space:normal}
 @media(max-width:480px){#loadMoreWrap .btn{width:min(100% - 8px,320px);min-width:0}}
+
+.customer-payment-options{margin:1.15rem 0 .3rem;display:grid;gap:.65rem;min-width:0}.customer-payment-options h4{margin:0 0 .15rem;font-size:1rem;letter-spacing:.015em}.customer-payment-option{display:grid;grid-template-columns:2.4rem minmax(0,1fr);align-items:start;gap:.8rem;border:1px solid #b8b8b3;border-radius:10px;padding:.95rem;color:inherit;background:var(--surface,#fff);text-decoration:none;box-sizing:border-box}.customer-payment-option--manual{border-color:var(--accent,#9d773f);box-shadow:inset 0 0 0 1px var(--accent,#9d773f)}.customer-payment-option strong{display:block;font-size:.95rem;line-height:1.35}.customer-payment-option small{display:block;font-size:.82rem;line-height:1.5;margin-top:.25rem;opacity:.85}.customer-payment-icon{width:2.4rem;height:2.4rem;display:grid;place-items:center;border:1px solid #c4c4bf;border-radius:8px;font:1.15rem system-ui;color:inherit}.customer-payment-icon svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.customer-payment-link{display:inline-block;margin-top:.5rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}.customer-payment-brands{font-size:.73rem;font-weight:700;letter-spacing:.065em;margin-top:.42rem;display:block}.customer-payment-option--card:hover{border-color:var(--accent,#9d773f)}@media(max-width:480px){.customer-payment-option{padding:.85rem;gap:.65rem;grid-template-columns:2.1rem minmax(0,1fr)}.customer-payment-icon{width:2.1rem;height:2.1rem}}
 </style>
 <script>
 (function(){
@@ -160,7 +162,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
     <section id="pedido" class="order-section">
       <div class="content-width order-grid">
         <div class="order-intro">
-          <span class="eyebrow">Tu compra, a tu manera</span><h2>Solicita tu pedido.</h2><p>Elige tus favoritos y déjanos tus datos. Revisaremos disponibilidad, entrega y forma de pago contigo antes de confirmar tu compra.</p>
+          <span class="eyebrow">Tu compra, a tu manera</span><h2>Solicita tu pedido.</h2><p>Elige tus favoritos y déjanos tus datos. Confirma tu pedido por correo y consulta el pago con tarjeta cuando tu total y entrega estén confirmados.</p>
           <div class="steps">
             <div><span class="step-number">01</span><div><strong>Elige tus favoritos</strong><p>Agrega productos, tallas y cantidades.</p></div></div>
             <div><span class="step-number">02</span><div><strong>Completa tus datos</strong><p>Indícanos cómo podemos contactarte.</p></div></div>
@@ -182,6 +184,11 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
           </div>
           <label class="consent"><input type="checkbox" name="consentimiento" required><span>Autorizo el uso de mis datos de contacto y entrega para gestionar mi solicitud de compra. No incluyas datos bancarios en observaciones.</span></label>
           <div class="price-notice"><span>Subtotal de productos</span><strong id="formTotal">$0.00</strong></div><div class="emily-shipping-summary" aria-live="polite"><div class="shipping-line"><span>Envío</span><strong id="shippingEstimate">Por cotizar</strong></div><p id="shippingHelp">Selecciona el destino y la forma de entrega. Confirmaremos cobertura y costo antes de solicitar el pago.</p></div>
+          <section class="customer-payment-options" aria-labelledby="customerPaymentTitle">
+            <h4 id="customerPaymentTitle">Formas de pago</h4>
+            <div class="customer-payment-option customer-payment-option--manual"><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><strong>Pedido por correo</strong><small>Envía tu pedido y coordinaremos contigo el pago y la entrega. No se realiza ningún cobro al enviarlo.</small></div></div>
+            <a href="#seguimiento" class="customer-payment-option customer-payment-option--card"><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><div><strong>Pago con tarjeta · Payphone</strong><small>Después de confirmar tu pedido, consulta si el pago en línea está disponible. El cobro solo se habilita cuando la tienda lo autoriza.</small><span class="customer-payment-brands">VISA · MASTERCARD · PAYPHONE</span><span class="customer-payment-link">Consultar mi pedido y pago →</span></div></a>
+          </section>
           <button type="submit" id="submitOrder" disabled class="btn btn-dark submit-button">Comprobando pedidos…</button>
           <p class="small muted" id="submissionHelp">Comprobando disponibilidad del formulario. No se realiza ningún cobro en esta página.</p>
           <p id="formStatus" class="status" role="status" aria-live="polite" hidden></p>
