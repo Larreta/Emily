@@ -1,7 +1,7 @@
 "use strict";
 window.EMILY_SHIPPING_ADMIN=(()=>{
  const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
- let target=null,initialized=false,saving=false;
+ let target=null,initialized=false,saving=false,rateReady=false;
  const shipping=()=>window.EMILY_SHIPPING,prices=()=>window.EMILY_PRICE;
  const admin=()=>window.EMILY_CLOUD?.accessRole()==="admin";
  function ready(){
@@ -42,14 +42,18 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   return true;
  }
  function update(){
-  const productsRaw=$("shipProducts").value,cost=$("shipCost").value,products=Number(productsRaw),shippingGross=prices().gross(cost);
+  const productsRaw=$("shipProducts").value,cost=$("shipCost").value,products=Number(productsRaw);
+  const domestic=$("shipOriginCountry").value==="EC"&&$("shipDestCountry").value==="EC";
+  const validCost=cost!==""&&Number.isFinite(Number(cost))&&Number(cost)>=0&&$("shipCost").validity.valid;
+  let shippingGross=null;
+  if(validCost){if(domestic){if(rateReady)shippingGross=window.EMILY_PROMO.publishedBase({precio:Number(cost)});}else shippingGross=prices().gross(cost);}
   const ok=productsRaw!==""&&Number.isFinite(products)&&products>=0&&Number.isSafeInteger(Math.round(products*100))&&shippingGross!==null&&$("shipProducts").validity.valid&&$("shipCost").validity.valid;
   $("shipGross").textContent=ok?money(shippingGross):"—";
   const total=ok?(Math.round(products*100)+Math.round(shippingGross*100))/100:null;
   $("shipFinal").textContent=ok?money(total):"—";
   $("shippingQuoteText").hidden=true;$("shippingStatus").textContent="";
   const cross=$("shipOriginCountry").value!==$("shipDestCountry").value;
-  $("shipRoute").textContent=cross?"Envío internacional · confirma aduana, impuestos, permisos y cobertura.":"Envío nacional · confirma cobertura y costo de transporte.";
+  $("shipRoute").textContent=cross?"Envío internacional · confirma aduana, impuestos, permisos y cobertura.":(domestic?"Ecuador · ingresa el costo neto antes de IVA; el precio incluye las tarifas vigentes.":"Envío nacional · confirma cobertura y costo de transporte.");
   return ok?{shipping:shippingGross,total,products}:null;
  }
  function open(order=null){
@@ -70,8 +74,9 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
    $("shipCarrier").value=q.carrier||"";$("shipCost").value=Number(q.cost).toFixed(2);
    $("shipDuties").selectedIndex=Math.max(0,["pending","included","buyer"].indexOf(q.duties));
   }
-  update();if(q?.expires_at)$("shippingStatus").textContent=new Date(q.expires_at)>new Date()?"Este pedido ya tiene una cotización guardada. Puedes actualizarla.":"Cotización vencida. Verifica la tarifa antes de actualizarla.";
+  rateReady=false;update();if(q?.expires_at)$("shippingStatus").textContent=new Date(q.expires_at)>new Date()?"Este pedido ya tiene una cotización guardada. Puedes actualizarla.":"Cotización vencida. Verifica la tarifa antes de actualizarla.";
   $("shippingDialog").showModal();
+  const current=target;window.EMILY_CLOUD.pricePolicy().then(()=>{if(target!==current||!$("shippingDialog").open)return;rateReady=true;update();}).catch(()=>{if(target===current&&$("shippingDialog").open){rateReady=false;$("shippingStatus").textContent="No pudimos comprobar las tarifas vigentes. Cierra y vuelve a abrir la cotización.";}});
  }
  document.addEventListener("DOMContentLoaded",ready);
  return {open};

@@ -422,11 +422,12 @@ function renderCart(){
 let cardAvailable=false,cardChecked=false;
 function renderPaymentChoice(){
  const card=$("payCard"),email=$("payEmail");
- card.disabled=!cardAvailable;if(!cardAvailable)email.checked=true;
- $("heroCardStatus").textContent=cardAvailable?"Payphone":cardChecked?"Próximamente":"Consultando disponibilidad";
- $("cartCardStatus").textContent=cardAvailable?"Visa · Mastercard · Payphone":cardChecked?"Payphone · Próximamente disponible":"Payphone · Consultando disponibilidad";
- $("cardAvailability").textContent=cardAvailable?"Disponible tras confirmar el total":cardChecked?"Aún no disponible":"Consultando disponibilidad";
- $("cardChoiceHelp").textContent=cardAvailable?"Registra el pedido. Cuando el envío y el total estén confirmados podrás pagar de forma segura en Payphone.":"El pago con tarjeta aún no está habilitado. Puedes enviar tu pedido por correo y coordinar el pago directamente.";
+ const national=($("shippingCountry")?.value||"EC")==="EC",allowed=cardAvailable&&national;
+ card.disabled=!allowed;if(!allowed)email.checked=true;
+ $("heroCardStatus").textContent=cardAvailable?"Payphone · Ecuador":cardChecked?"Próximamente":"Consultando disponibilidad";
+ $("cartCardStatus").textContent=cardAvailable?"Visa · Mastercard · Ecuador":cardChecked?"Payphone · Próximamente disponible":"Payphone · Consultando disponibilidad";
+ $("cardAvailability").textContent=cardAvailable?(national?"Disponible tras confirmar el total":"Pedidos internacionales por correo"):cardChecked?"Aún no disponible":"Consultando disponibilidad";
+ $("cardChoiceHelp").textContent=cardAvailable?(national?"Registra el pedido. Cuando el envío y el total estén confirmados podrás pagar de forma segura en Payphone.":"Para envíos internacionales, envía tu pedido por correo. Emily confirmará el transporte y los impuestos de destino antes de coordinar el pago."):"El pago con tarjeta aún no está habilitado. Puedes enviar tu pedido por correo y coordinar el pago directamente.";
  if(directReady&&!sending&&!config.catalogoDemo)$("submitOrder").textContent=card.checked?"Registrar pedido para pagar con tarjeta":"Enviar pedido por correo";
 }
 function goToOrder(method="email"){
@@ -480,7 +481,7 @@ function updateDelivery(){
  if($("shippingEstimate"))$("shippingEstimate").textContent=pickup?"$0,00 · retiro":"Por cotizar";
  if($("shippingHelp"))$("shippingHelp").textContent=pickup?"Coordina el lugar y horario de retiro con Emily.":home?"Cotizaremos el transporte al destino seleccionado según cobertura, peso y dimensiones. Antes de cobrar, confirmaremos el total y, cuando corresponda, los gastos de aduana.":"Selecciona el destino y la forma de entrega. Confirmaremos cobertura y costo antes de solicitar el pago.";
 }
-$("delivery").addEventListener("change",updateDelivery);$("shippingCountry")?.addEventListener("change",updateDelivery);updateDelivery();
+$("delivery").addEventListener("change",updateDelivery);$("shippingCountry")?.addEventListener("change",()=>{updateDelivery();renderPaymentChoice();});updateDelivery();
 const form=$("orderForm"),cloud=window.EMILY_CLOUD;
 const contactOrderEmail=String(config.correoPedidos||"").trim();
 const validOrderEmail=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactOrderEmail);
@@ -548,7 +549,7 @@ form.addEventListener("submit",async event=>{
  const verified=S.sanitizeCart(cart,verifyProducts);
  if(JSON.stringify(verified)!==JSON.stringify(cart)){cart=verified;persist();status("El stock registrado cambió. Revisa tu bolsa antes de enviar el pedido.");return;}
  const data=new FormData(form);
- const cardRequested=cardAvailable&&data.get("payment_method")==="card";
+ const cardRequested=cardAvailable&&data.get("pais")==="EC"&&data.get("payment_method")==="card";
  if(cardRequested&&!cart.length){status("Agrega al menos un producto antes de solicitar el pago con tarjeta.");return;}
  const originalNotes=String(data.get("observaciones")||"").trim();
  const notePrefix=cardRequested?"Preferencia de pago: tarjeta Payphone. ":"";
