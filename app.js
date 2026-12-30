@@ -5,16 +5,28 @@ const trackingId=id=>document.getElementById(id);
 const trackingCodeOk=code=>/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(code);
 const trackingNumber=id=>"PED-"+String(id).padStart(6,"0");
 const trackingStates={pending:["Pendiente","Recibimos tu solicitud. Emily revisará disponibilidad, entrega y pago."],confirmed:["Confirmado","Emily confirmó tu pedido."],shipped:["Enviado","Tu pedido va en camino."],delivered:["Entregado","El pedido ha sido marcado como entregado."],cancelled:["Cancelado","Este pedido fue cancelado."],returned:["Devuelto","Este pedido fue registrado como devuelto."]};
-let trackingBusy=false;
+let trackingBusy=false,paymentTracking=null,paymentBusy=false,trackingGeneration=0;
+function hideTrackingPayment(){paymentTracking=null;trackingGeneration++;const el=trackingId("trackingPayment");if(el){el.hidden=true;trackingId("trackingPaymentLink").hidden=true;trackingId("trackingPaymentLink").removeAttribute("href");trackingId("trackingPaymentStatus").textContent="";}}
+function displayTrackingPayment(result,id,code){
+ const p=trackingId("trackingPayment"),q=result.shipping_quote;
+ if(!p||!result.can_pay||result.payment?.status==="paid")return;
+ const total=Number(q?.total??result.products_total);
+ if(!Number.isFinite(total)||total<=0)return;
+ paymentTracking={id,code,total};p.hidden=false;
+ trackingId("trackingPaymentTotal").textContent="Total a pagar: "+new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(total);
+ trackingId("trackingPaymentNote").textContent=q?.duties==="buyer"?"Los gastos aduaneros de destino corresponden al comprador según la cotización. El pago se procesa en Payphone.":"El pago se procesa en Payphone. Verificaremos las existencias antes de confirmarlo.";
+ trackingId("trackingPaymentStart").disabled=false;
+}
 function trackingHostOk(){try{return location.protocol==="https:"&&new URL(window.TIENDA.urlTiendaPublica).origin===location.origin;}catch{return false;}}
 function trackMessage(message,success=false){const el=trackingId("trackingResult");el.hidden=false;el.textContent=message;el.classList.toggle("success",success);}
 async function consultTracking(){
   if(trackingBusy)return;
+  hideTrackingPayment();const generation=trackingGeneration;
   const number=trackingId("trackingNumber").value.trim().replace(/^PED-?/i,""),id=Number(number),code=trackingId("trackingCode").value.trim().toLowerCase();
   if(!/^\d{1,16}$/.test(number)||!Number.isSafeInteger(id)||id<1||!trackingCodeOk(code)){trackMessage("Escribe el número de pedido y el código privado completo que recibiste al registrarlo.");return;}
   if(!trackingHostOk()||!window.EMILY_CLOUD?.configured||typeof window.EMILY_CLOUD.trackOrder!=="function"){trackMessage("El seguimiento no está disponible aquí. Abre la tienda oficial de Emily o actualiza la página.");return;}
   trackingBusy=true;const btn=trackingId("trackingSubmit");btn.disabled=true;btn.textContent="Consultando…";trackMessage("Consultando el estado de tu pedido…",true);
-  try{const result=await window.EMILY_CLOUD.trackOrder(id,code);if(!result?.found){trackMessage("No encontramos ese pedido con el código indicado. Verifica ambos datos.");return;}
+  try{const result=await window.EMILY_CLOUD.trackOrder(id,code);if(generation!==trackingGeneration)return;if(!result?.found){trackMessage("No encontramos ese pedido con el código indicado. Verifica ambos datos.");return;}
     const state=Object.hasOwn(trackingStates,result.status)?trackingStates[result.status]:["Registrado","Consulta a Emily si necesitas más información."];
     let when="";try{when=new Intl.DateTimeFormat("es-EC",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Guayaquil"}).format(new Date(result.updated_at));}catch{}
     const q=result.shipping_quote,fmt=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
@@ -23,7 +35,11 @@ async function consultTracking(){
      const note={pending:"Los impuestos de destino aún deben confirmarse.",included:"Los impuestos de destino están incluidos según la cotización.",buyer:"Los gastos aduaneros de destino corresponden al comprador."}[q.duties]||"";
      quote="\n\nCotización de entrega\nProductos: "+fmt(q.products)+"\nEnvío: "+fmt(q.shipping)+"\nTotal cotizado: "+fmt(q.total)+" USD\n"+note+"\nPendiente de confirmar el pago.";
     }
+    const ps=result.payment?.status;
+    if(ps==="paid")quote+="\nPago aprobado: "+fmt(result.payment.total)+" USD";
+    else if(["review","verifying"].includes(ps))quote+="\nPago por verificar. No vuelvas a pagar hasta confirmar el resultado.";
     trackMessage(trackingNumber(id)+" · "+state[0]+"\n"+state[1]+(when?"\nÚltima actualización: "+when:"")+quote,true);
+    displayTrackingPayment(result,id,code);
   }catch{trackMessage("No pudimos consultar el estado. Comprueba la conexión y vuelve a intentarlo.");}
   finally{trackingBusy=false;btn.disabled=false;btn.textContent="Consultar estado";}
 }
@@ -33,6 +49,22 @@ function showTrackingReceipt(receipt){const panel=trackingId("trackingReceipt");
  trackingId("receiptTrackingNumber").textContent=number;trackingId("receiptTrackingCode").value=code;trackingId("receiptTrackingLink").value=link.href;trackingId("receiptTrackingOpen").href=link.hash;trackingId("receiptTrackingCopyStatus").textContent="";panel.hidden=false;
 }
 if(trackingId("trackingForm")){
+ trackingId("trackingNumber").addEventListener("input",hideTrackingPayment);
+ trackingId("trackingCode").addEventListener("input",hideTrackingPayment);
+ trackingId("trackingPaymentStart")?.addEventListener("click",async()=>{
+  const target=paymentTracking;if(!target||paymentBusy)return;
+  const generation=trackingGeneration,btn=trackingId("trackingPaymentStart"),status=trackingId("trackingPaymentStatus"),link=trackingId("trackingPaymentLink");
+  paymentBusy=true;btn.disabled=true;link.hidden=true;status.textContent="Preparando pago seguro…";
+  try{
+   const result=await window.EMILY_CLOUD.paymentPrepareOrder(target.id,target.code);
+   if(generation!==trackingGeneration)return;
+   if(result?.test!==false||Number(result.amountCents)!==Math.round(target.total*100))throw Error("El importe cambió. Consulta el pedido otra vez.");
+   if(!result.url){status.textContent="Ya hay un pago en proceso. Consulta de nuevo antes de pagar.";return;}
+   const url=new URL(result.url);if(url.origin!=="https://pay.payphonetodoesposible.com"||url.pathname!=="/Anonymous/Index")throw Error("Enlace de pago no válido.");
+   link.href=url.href;link.hidden=false;status.textContent="Abre el formulario seguro y finaliza el pago antes de que expire.";
+  }catch(e){if(generation===trackingGeneration)status.textContent=e.message||"No se pudo preparar el pago.";}
+  finally{paymentBusy=false;if(generation===trackingGeneration)btn.disabled=false;}
+ });
  trackingId("trackingForm").addEventListener("submit",event=>{event.preventDefault();consultTracking();});
  trackingId("receiptTrackingCopy").addEventListener("click",async()=>{const field=trackingId("receiptTrackingLink");try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(field.value);trackingId("receiptTrackingCopyStatus").textContent="Enlace copiado. Guárdalo para consultar después.";}catch{field.focus();field.select();trackingId("receiptTrackingCopyStatus").textContent="Mantén pulsado el enlace para copiarlo.";}});
  window.addEventListener("hashchange",trackFromLink);trackFromLink();

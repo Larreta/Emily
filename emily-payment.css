@@ -14,3 +14,5 @@
 .emily-payment-body a.secondary{display:block;text-align:center;text-decoration:none}
 .emily-payment-body [hidden],#paymentTestOpen[hidden]{display:none!important}
 @media(max-width:600px){.emily-price-box{grid-column:1/-1}.emily-payment-body{padding:12px}.emily-payment-body button,.emily-payment-body a{width:100%}}
+
+.payment-history-row{border:1px solid #d8d3c9;border-radius:8px;padding:12px;margin:8px 0}.payment-history-row>div:first-child{display:flex;justify-content:space-between;gap:12px}.payment-history-row p{margin:5px 0;font-size:.85rem}.payment-history-nav{display:flex;justify-content:space-between;gap:8px}

@@ -29,7 +29,8 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 #trackingForm input,#trackingReceipt input{width:100%;max-width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:.7rem;border:1px solid #aaa;border-radius:6px;background:var(--surface,#fff);color:inherit}
 #trackingResult{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;max-width:100%;margin:0}
 #trackingReceipt{margin-top:1rem;padding:1rem;border:1px solid #b2a89a;border-radius:10px;background:var(--surface,#fff);overflow-wrap:anywhere}
-#trackingReceipt[hidden],#trackingResult[hidden]{display:none!important}
+#trackingReceipt[hidden],#trackingResult[hidden],#trackingPayment[hidden],#trackingPaymentLink[hidden]{display:none!important}
+#trackingPayment{display:grid;gap:10px;border:1px solid var(--theme-border,#d8d3c9);border-radius:10px;padding:14px;margin-top:12px}#trackingPayment p{margin:0}#trackingPaymentLink{display:block;text-align:center;text-decoration:none}
 #trackingReceipt .btn,#trackingForm .btn{min-height:48px;white-space:normal;max-width:100%;width:100%;box-sizing:border-box}
 #trackingReceipt h3{margin:0}
 /* Seguimiento integrado en el menú, sin barra adicional. */
@@ -57,7 +58,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 </script>
 <link rel="stylesheet" href="styles.css?v=movil17">
 <link rel="stylesheet" href="promotions.css?v=movil17">
-  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=envio-pedido2" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=movil17" defer></script><script src="emily-shipping.js?v=1" defer></script><script src="app.js?v=envio-pedido2" defer></script>
+  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=paylinked3" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=movil17" defer></script><script src="emily-shipping.js?v=1" defer></script><script src="app.js?v=paylinked3" defer></script>
 <link rel="stylesheet" href="mobile.css?v=movil17">
 <style>
 /* Compartir productos: controles cómodos para ratón y pantalla táctil. */
@@ -205,6 +206,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
           <label for="trackingCode">Código privado de seguimiento<input id="trackingCode" type="text" maxlength="36" placeholder="Pega tu código completo" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
           <button id="trackingSubmit" type="submit" class="btn btn-dark submit-button">Consultar estado</button>
           <p id="trackingResult" class="status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+          <section id="trackingPayment" hidden aria-label="Pago del pedido"><strong id="trackingPaymentTotal"></strong><p id="trackingPaymentNote"></p><button type="button" id="trackingPaymentStart" class="primary">Pagar con tarjeta</button><p id="trackingPaymentStatus" role="status" aria-live="polite"></p><a id="trackingPaymentLink" class="secondary" referrerpolicy="origin" hidden>Abrir pago seguro en Payphone</a></section>
         </form>
       </div>
     </section>
