@@ -419,7 +419,23 @@ function renderCart(){
   }).join("");
   $("orderSummary").innerHTML=cart.map(x=>'<div class="summary-item"><span>'+x.qty+' × '+e(byId[x.id].nombre)+' ('+e(x.size)+', '+e(x.color)+')</span><strong>'+money(price(byId[x.id])*x.qty)+'</strong></div>').join("");
 }
-function goToOrder(){closeDialog("cartDialog");$("pedido").scrollIntoView({behavior:"smooth"});}
+let cardAvailable=false,cardChecked=false;
+function renderPaymentChoice(){
+ const card=$("payCard"),email=$("payEmail");
+ card.disabled=!cardAvailable;if(!cardAvailable)email.checked=true;
+ $("heroCardStatus").textContent=cardAvailable?"Payphone":cardChecked?"Próximamente":"Consultando disponibilidad";
+ $("cartCardStatus").textContent=cardAvailable?"Visa · Mastercard · Payphone":cardChecked?"Payphone · Próximamente disponible":"Payphone · Consultando disponibilidad";
+ $("cardAvailability").textContent=cardAvailable?"Disponible tras confirmar el total":cardChecked?"Aún no disponible":"Consultando disponibilidad";
+ $("cardChoiceHelp").textContent=cardAvailable?"Registra el pedido. Cuando el envío y el total estén confirmados podrás pagar de forma segura en Payphone.":"El pago con tarjeta aún no está habilitado. Puedes enviar tu pedido por correo y coordinar el pago directamente.";
+ if(directReady&&!sending&&!config.catalogoDemo)$("submitOrder").textContent=card.checked?"Registrar pedido para pagar con tarjeta":"Enviar pedido por correo";
+}
+function goToOrder(method="email"){
+ closeDialog("cartDialog");
+ if(method==="card"&&cardAvailable)$("payCard").checked=true;
+ else $("payEmail").checked=true;
+ renderPaymentChoice();
+ $("customerPaymentChoice").scrollIntoView({behavior:"smooth",block:"start"});
+}
 document.addEventListener("click",event=>{
   const target=event.target.closest("button,a");if(!target)return;
   if(target.dataset.close){closeDialog(target.dataset.close);return;}
@@ -448,7 +464,11 @@ $("catalogPrevious").addEventListener("click",()=>navigateRemote(-1));
 $("searchButton").addEventListener("click",()=>{$("catalogo").scrollIntoView({behavior:"smooth"});$("search").focus({preventScroll:true});});
 $("openCart").addEventListener("click",()=>showDialog("cartDialog"));
 $("editCart").addEventListener("click",()=>showDialog("cartDialog"));
-$("checkoutButton").addEventListener("click",goToOrder);
+$("checkoutButton").addEventListener("click",()=>goToOrder("email"));
+$("cartCardButton").addEventListener("click",()=>goToOrder("card"));
+$("heroPaymentLink").addEventListener("click",event=>{event.preventDefault();goToOrder("card");});
+$("payCard").addEventListener("change",renderPaymentChoice);
+$("payEmail").addEventListener("change",renderPaymentChoice);
 const shipping=window.EMILY_SHIPPING;if(shipping)shipping.fill($("shippingCountry"));
 function updateDelivery(){
  const delivery=$("delivery").value,home=delivery==="Envío a domicilio",pickup=delivery==="Retiro a coordinar";
@@ -490,8 +510,11 @@ submit.textContent="Comprobando pedidos…";
 $("submissionHelp").textContent="Comprobando disponibilidad del formulario.";
 renderProducts();renderCart();
 if(trustedOrderHost()&&cloud?.configured){
- try{directReady=await cloud.ordersReady()===true;}catch{}
-}
+ const [ordersResult,cardResult]=await Promise.allSettled([cloud.ordersReady(),cloud.cardPaymentStatus()]);
+ directReady=ordersResult.status==="fulfilled"&&ordersResult.value===true;
+ cardAvailable=directReady&&!config.catalogoDemo&&cardResult.status==="fulfilled"&&cardResult.value?.available===true;
+ cardChecked=true;
+}else{cardChecked=true;}
 if(directReady){
  submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";
  $("submissionHelp").textContent=config.catalogoDemo?"Catálogo de demostración. Utiliza únicamente datos ficticios. No se reserva stock ni se procesa un pago.":"El pedido quedará registrado directamente en la tienda. Las unidades se descontarán al confirmar la venta. No se realiza ningún cobro automático.";
@@ -504,6 +527,7 @@ if(directReady){
  submit.textContent="Pedidos no disponibles";
  $("submissionHelp").textContent="Por el momento no se pueden registrar pedidos. Puedes contactar a la tienda o intentar recargar más tarde.";
 }
+renderPaymentChoice();
 form.addEventListener("submit",async event=>{
  event.preventDefault();if(sending||(!directReady&&!(legacyHost&&validOrderEmail)))return;
  $("formStatus").hidden=true;
@@ -524,6 +548,11 @@ form.addEventListener("submit",async event=>{
  const verified=S.sanitizeCart(cart,verifyProducts);
  if(JSON.stringify(verified)!==JSON.stringify(cart)){cart=verified;persist();status("El stock registrado cambió. Revisa tu bolsa antes de enviar el pedido.");return;}
  const data=new FormData(form);
+ const cardRequested=cardAvailable&&data.get("payment_method")==="card";
+ if(cardRequested&&!cart.length){status("Agrega al menos un producto antes de solicitar el pago con tarjeta.");return;}
+ const originalNotes=String(data.get("observaciones")||"").trim();
+ const notePrefix=cardRequested?"Preferencia de pago: tarjeta Payphone. ":"";
+ if((notePrefix+originalNotes).length>1000){status("Reduce un poco las observaciones para poder registrar la forma de pago.");return;}
  try{if(shipping)shipping.normalizeOrder(data);}catch(err){status(err.message);return;}
  if(!cart.length&&!String(data.get("observaciones")||"").trim()){status("Agrega productos a tu bolsa o escribe lo que deseas consultar.");$("notes").focus();return;}
  if(!directReady){
@@ -531,7 +560,7 @@ form.addEventListener("submit",async event=>{
   $("mailLink").href="mailto:"+encodeURIComponent(contactOrderEmail).replace(/%40/g,"@")+"?subject="+encodeURIComponent("Solicitud de contacto - "+config.nombre)+"&body="+encodeURIComponent(orderMessage);
   $("copyStatus").textContent="";showDialog("mailDialog");return;
  }
- const customer={name:String(data.get("nombre")||"").trim(),phone:String(data.get("telefono")||"").trim(),email:String(data.get("email")||"").trim(),city:String(data.get("ciudad")||"").trim(),delivery:String(data.get("entrega")||""),address:String(data.get("direccion")||"").trim(),notes:String(data.get("observaciones")||"").trim(),consent:data.has("consentimiento")};
+ const customer={name:String(data.get("nombre")||"").trim(),phone:String(data.get("telefono")||"").trim(),email:String(data.get("email")||"").trim(),city:String(data.get("ciudad")||"").trim(),delivery:String(data.get("entrega")||""),address:String(data.get("direccion")||"").trim(),notes:notePrefix+originalNotes,consent:data.has("consentimiento")};
  const lines=cart.map(x=>({id:x.id,size:x.size,color:x.color,qty:x.qty,unit_price:Math.round(price(byId[x.id])*100)/100}));
  const payload={p_customer:customer,p_lines:lines,p_demo:Boolean(config.catalogoDemo)};
  const fingerprint=JSON.stringify(payload);
@@ -545,10 +574,13 @@ form.addEventListener("submit",async event=>{
   const unchanged=JSON.stringify(cart)===snapshot;
   if(unchanged){cart=[];persist();}
   form.reset();if(shipping)shipping.fill($("shippingCountry"));updateDelivery();
-  if(trackingId("trackingReceipt"))showTrackingReceipt(receipt);
-  status((receipt.demo?"Solicitud de prueba registrada. ":"¡Solicitud recibida! ")+orderNumber(receipt.id)+" · Importe de productos "+money(receipt.total)+". Guarda el número. La tienda te contactará para confirmar disponibilidad, entrega y pago."+(unchanged?"":" Tu bolsa cambió durante el envío; revísala antes de ordenar de nuevo."),true);
+  if(trackingId("trackingReceipt")){
+   showTrackingReceipt(receipt);
+   $("receiptTrackingOpen").textContent=cardRequested?"Consultar mi pedido y continuar al pago":"Consultar mi pedido";
+  }
+  status((receipt.demo?"Solicitud de prueba registrada. ":"¡Solicitud recibida! ")+orderNumber(receipt.id)+" · Importe de productos "+money(receipt.total)+". Guarda el número. "+(cardRequested?"Consulta el pedido para pagar con tarjeta cuando el total esté confirmado.":"La tienda te contactará para confirmar disponibilidad, entrega y pago.")+(unchanged?"":" Tu bolsa cambió durante el envío; revísala antes de ordenar de nuevo."),true);
  }catch(err){status((err.message||"No se pudo verificar la recepción.")+" Tu bolsa permanece intacta. Si cambió un precio o promoción, recarga la página y revisa el total. Si fue un problema de conexión, reintenta con los mismos datos.");}
- finally{sending=false;submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";controls.forEach(([x,disabled])=>x.disabled=disabled);updateDelivery();}
+ finally{sending=false;submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";controls.forEach(([x,disabled])=>x.disabled=disabled);updateDelivery();renderPaymentChoice();}
 });
 $("copyOrder").addEventListener("click",async()=>{
  try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(orderMessage);else{$("mailPreview").focus();$("mailPreview").select();if(!document.execCommand("copy"))throw Error();}$("copyStatus").textContent="Mensaje copiado.";}

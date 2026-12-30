@@ -48,6 +48,18 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 @media(max-width:480px){#loadMoreWrap .btn{width:min(100% - 8px,320px);min-width:0}}
 
 .customer-payment-options{margin:1.15rem 0 .3rem;display:grid;gap:.65rem;min-width:0}.customer-payment-options h4{margin:0 0 .15rem;font-size:1rem;letter-spacing:.015em}.customer-payment-option{display:grid;grid-template-columns:2.4rem minmax(0,1fr);align-items:start;gap:.8rem;border:1px solid #b8b8b3;border-radius:10px;padding:.95rem;color:inherit;background:var(--surface,#fff);text-decoration:none;box-sizing:border-box}.customer-payment-option--manual{border-color:var(--accent,#9d773f);box-shadow:inset 0 0 0 1px var(--accent,#9d773f)}.customer-payment-option strong{display:block;font-size:.95rem;line-height:1.35}.customer-payment-option small{display:block;font-size:.82rem;line-height:1.5;margin-top:.25rem;opacity:.85}.customer-payment-icon{width:2.4rem;height:2.4rem;display:grid;place-items:center;border:1px solid #c4c4bf;border-radius:8px;font:1.15rem system-ui;color:inherit}.customer-payment-icon svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.customer-payment-link{display:inline-block;margin-top:.5rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}.customer-payment-brands{font-size:.73rem;font-weight:700;letter-spacing:.065em;margin-top:.42rem;display:block}.customer-payment-option--card:hover{border-color:var(--accent,#9d773f)}@media(max-width:480px){.customer-payment-option{padding:.85rem;gap:.65rem;grid-template-columns:2.1rem minmax(0,1fr)}.customer-payment-icon{width:2.1rem;height:2.1rem}}
+
+.hero-payment-link{display:inline-flex;align-items:center;align-self:flex-start;gap:8px;margin-top:18px;color:inherit;text-decoration:none;font-size:.86rem;font-weight:600;line-height:1.4;flex-wrap:wrap}.hero-payment-link svg{width:22px;height:19px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linejoin:round}.hero-payment-link:hover{text-decoration:underline;text-underline-offset:3px}.hero-payment-state{font-size:.72rem;border:1px solid currentColor;border-radius:20px;padding:3px 8px;font-weight:500;opacity:.85}
+#orderForm .customer-payment-options{border:0;padding:0;margin:0 0 1.1rem;min-width:0;scroll-margin-top:110px}
+#orderForm .customer-payment-options legend{font-weight:700;font-size:1rem;margin:0 0 .55rem;padding:0}
+#orderForm .customer-payment-option{grid-template-columns:1.15rem 2.25rem minmax(0,1fr);gap:.7rem;padding:.8rem;display:grid;align-items:start;cursor:pointer;color:var(--theme-on-surface,var(--ink));background:var(--theme-surface,#fff)}
+#orderForm .customer-payment-option input[type=radio]{width:18px;height:18px;min-height:0;margin:.25rem 0 0;accent-color:var(--theme-brand-surface,#42443e)}
+#orderForm .customer-payment-option:has(input:checked){border-color:var(--theme-brand-surface,#9d773f);box-shadow:inset 0 0 0 1px var(--theme-brand-surface,#9d773f)}
+#orderForm .customer-payment-option:has(input:disabled){cursor:default;box-shadow:none;border-color:var(--theme-border,#dad8d0)}
+.customer-payment-state{display:inline-block;font-size:.73rem;letter-spacing:.01em;font-weight:650;margin-top:.4rem;padding:3px 8px;border-radius:20px;background:var(--theme-tint,#efece6);color:var(--theme-on-tint,#42443e)}.customer-payment-note{font-size:.82rem;margin:.2rem 0;color:var(--theme-muted-surface,#655)}
+.cart-payment-actions{display:grid;gap:.55rem;margin:.8rem 0 .35rem}.cart-payment-actions .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;width:100%;white-space:normal;line-height:1.25;padding:9px 12px}.cart-payment-actions .btn span{font-weight:500;font-size:.73rem;line-height:1.35;opacity:.9}.cart-payment-actions .card-pay-button{border:1px solid var(--theme-brand-surface,#494b46);background:var(--theme-surface,#fff);color:var(--theme-on-surface,#282a27)}.cart-payment-actions .card-pay-button:hover{text-decoration:underline;text-underline-offset:2px}.cart-payment-mini{font-size:.76rem;text-align:center;margin:.2rem 0 .45rem;color:inherit}
+@media(max-width:480px){.hero-payment-link{margin-top:12px}.cart-payment-actions .btn{min-height:48px}.cart-payment-mini{margin:.15rem 0}.cart-bottom{padding:12px!important}.cart-payment-actions{margin:.4rem 0}.cart-bottom .small{font-size:.75rem}#orderForm .customer-payment-option{grid-template-columns:1rem 2rem minmax(0,1fr);gap:.55rem;padding:.75rem}#orderForm .customer-payment-icon{width:2rem;height:2rem}}
+
 </style>
 <script>
 (function(){
@@ -60,7 +72,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 </script>
 <link rel="stylesheet" href="styles.css?v=movil17">
 <link rel="stylesheet" href="promotions.css?v=movil17">
-  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=tarifas1" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=tarifas1" defer></script><script src="emily-shipping.js?v=1" defer></script><script src="app.js?v=tarifas1" defer></script>
+  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=checkout2" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=tarifas1" defer></script><script src="emily-shipping.js?v=1" defer></script><script src="app.js?v=checkout2" defer></script>
 <link rel="stylesheet" href="mobile.css?v=movil17">
 <style>
 /* Compartir productos: controles cómodos para ratón y pantalla táctil. */
@@ -134,7 +146,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
         <span class="eyebrow">Moda para él y para ella</span>
         <h1>El estilo<br>es tuyo.</h1>
         <p>Eleva cada día con prendas, calzado y accesorios que hablan de ti.</p>
-        <div class="hero-actions"><a class="btn btn-dark" href="#catalogo" data-gender="Mujer">Comprar mujer <span>↗</span></a><a class="btn btn-outline" href="#catalogo" data-gender="Hombre">Comprar hombre <span>↗</span></a></div>
+        <div class="hero-actions"><a class="btn btn-dark" href="#catalogo" data-gender="Mujer">Comprar mujer <span>↗</span></a><a class="btn btn-outline" href="#catalogo" data-gender="Hombre">Comprar hombre <span>↗</span></a></div><a href="#customerPaymentTitle" class="hero-payment-link" id="heroPaymentLink"><svg viewBox="0 0 24 20" aria-hidden="true"><rect x="1" y="2" width="22" height="16" rx="3"/><path d="M1 7h22M5 13h6"/></svg><span>Pagar con tarjeta</span><span id="heroCardStatus" class="hero-payment-state">Consultando disponibilidad</span></a>
       </div>
       <div class="hero-image"><img src="assets/hero.webp" alt="Dos modelos con ropa casual elegante y accesorios" fetchpriority="high"><span>ESTILO SIN ESFUERZO</span></div>
     </section>
@@ -172,7 +184,13 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
           <button class="text-link" id="editCart" type="button">Editar mi bolsa <span>↗</span></button>
         </div>
         <form id="orderForm" class="order-form">
-          <h3>Datos de tu pedido</h3><p class="muted small">Los campos marcados con * son obligatorios.</p>
+          <h3>Datos de tu pedido</h3><fieldset class="customer-payment-options" id="customerPaymentChoice">
+            <legend id="customerPaymentTitle">Elige cómo hacer tu compra</legend>
+            <label class="customer-payment-option"><input type="radio" name="payment_method" value="email" id="payEmail" checked><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><strong>Pedido por correo</strong><small>Envía tu solicitud. Emily coordinará el pago y la entrega contigo.</small></div></label>
+            <label class="customer-payment-option"><input type="radio" name="payment_method" value="card" id="payCard" disabled aria-describedby="cardAvailability"><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><div><strong>Pagar con tarjeta</strong><small>Payphone · VISA · MASTERCARD</small><span class="customer-payment-state" id="cardAvailability" aria-live="polite">Consultando disponibilidad</span></div></label>
+            <p id="cardChoiceHelp" class="customer-payment-note" role="status">El pago se gestionará desde el pedido una vez confirmado el total.</p>
+            <a href="#seguimiento" class="customer-payment-link">¿Ya tienes un pedido? Consulta su estado y pago.</a>
+          </fieldset><p class="muted small">Los campos marcados con * son obligatorios.</p>
           <div class="form-grid">
             <label>Nombre y apellido *<input name="nombre" required autocomplete="name" maxlength="100" placeholder="Tu nombre completo"></label>
             <label>Teléfono / WhatsApp *<input name="telefono" type="tel" required autocomplete="tel" maxlength="30" placeholder="+593 99 123 4567"></label>
@@ -184,11 +202,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
           </div>
           <label class="consent"><input type="checkbox" name="consentimiento" required><span>Autorizo el uso de mis datos de contacto y entrega para gestionar mi solicitud de compra. No incluyas datos bancarios en observaciones.</span></label>
           <div class="price-notice"><span>Subtotal de productos</span><strong id="formTotal">$0.00</strong></div><div class="emily-shipping-summary" aria-live="polite"><div class="shipping-line"><span>Envío</span><strong id="shippingEstimate">Por cotizar</strong></div><p id="shippingHelp">Selecciona el destino y la forma de entrega. Confirmaremos cobertura y costo antes de solicitar el pago.</p></div>
-          <section class="customer-payment-options" aria-labelledby="customerPaymentTitle">
-            <h4 id="customerPaymentTitle">Formas de pago</h4>
-            <div class="customer-payment-option customer-payment-option--manual"><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><strong>Pedido por correo</strong><small>Envía tu pedido y coordinaremos contigo el pago y la entrega. No se realiza ningún cobro al enviarlo.</small></div></div>
-            <a href="#seguimiento" class="customer-payment-option customer-payment-option--card"><span class="customer-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><div><strong>Pago con tarjeta · Payphone</strong><small>Después de confirmar tu pedido, consulta si el pago en línea está disponible. El cobro solo se habilita cuando la tienda lo autoriza.</small><span class="customer-payment-brands">VISA · MASTERCARD · PAYPHONE</span><span class="customer-payment-link">Consultar mi pedido y pago →</span></div></a>
-          </section>
+          
           <button type="submit" id="submitOrder" disabled class="btn btn-dark submit-button">Comprobando pedidos…</button>
           <p class="small muted" id="submissionHelp">Comprobando disponibilidad del formulario. No se realiza ningún cobro en esta página.</p>
           <p id="formStatus" class="status" role="status" aria-live="polite" hidden></p>
@@ -226,7 +240,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
   <dialog id="cartDialog" class="cart-dialog" aria-labelledby="cartHeading">
     <div class="drawer-head"><div><span class="eyebrow">Tu selección</span><h2 id="cartHeading">Mi bolsa</h2></div><button class="close-button static" data-close="cartDialog" aria-label="Cerrar bolsa">×</button></div>
     <div id="cartItems" class="cart-items"></div>
-    <div class="cart-bottom"><div class="cart-total"><span>Subtotal</span><strong id="cartTotal">$0.00</strong></div><p class="small muted">La solicitud no reserva unidades. Disponibilidad y entrega por confirmar.</p><button class="btn btn-dark" id="checkoutButton">Continuar al pedido <span>↗</span></button><button class="text-link" data-close="cartDialog">Seguir comprando</button></div>
+    <div class="cart-bottom"><div class="cart-total"><span>Subtotal</span><strong id="cartTotal">$0.00</strong></div><p class="small muted">La solicitud no reserva unidades. Disponibilidad y entrega por confirmar.</p><div class="cart-payment-actions"><button class="btn btn-dark" id="checkoutButton" type="button">Pedido por correo <span>Coordinar el pago y la entrega</span></button><button class="btn card-pay-button" id="cartCardButton" type="button">Pagar con tarjeta <span id="cartCardStatus">Payphone · Consultando disponibilidad</span></button></div><p class="cart-payment-mini">El envío y el total se confirman antes de cobrar.</p><button class="text-link" data-close="cartDialog">Seguir comprando</button></div>
   </dialog>
   <dialog id="mailDialog" class="mail-dialog" aria-labelledby="mailHeading">
     <button class="close-button" data-close="mailDialog" aria-label="Cerrar">×</button>
