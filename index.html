@@ -42,6 +42,9 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 @media(min-width:681px) and (max-width:960px){.header .header-inner{display:grid;grid-template-columns:1fr auto;height:auto;gap:0;min-height:64px}.header .header-actions{grid-column:2;grid-row:1;padding:8px 0;gap:12px}.header .main-nav{grid-column:1/-1;grid-row:2;justify-content:space-between;gap:12px;border-top:1px solid var(--line)}.header .main-nav a{display:flex;align-items:center;min-height:44px;padding:10px 2px}.header .main-nav a:after{bottom:6px}}
 @media(max-width:680px){.header .main-nav{gap:clamp(3px,1.5vw,10px);flex-wrap:nowrap;justify-content:space-between}.header .main-nav a{display:flex;align-items:center;min-height:44px;padding:8px 2px;white-space:nowrap}.header .main-nav .tracking-nav{font-size:inherit}#seguimiento{scroll-margin-top:.5rem}#trackingForm,#trackingReceipt{gap:.8rem}}
 #adminAccess[hidden]{display:none!important}
+#catalogPrevious[hidden],#loadMore[hidden],#loadMoreWrap[hidden]{display:none!important}
+#loadMoreWrap .btn{margin:4px;min-height:44px;max-width:calc(100% - 8px);white-space:normal}
+@media(max-width:480px){#loadMoreWrap .btn{width:min(100% - 8px,320px);min-width:0}}
 </style>
 <script>
 (function(){
@@ -54,7 +57,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 </script>
 <link rel="stylesheet" href="styles.css?v=movil17">
 <link rel="stylesheet" href="promotions.css?v=movil17">
-  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=galeria25" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=movil17" defer></script><script src="app.js?v=app-separada5" defer></script>
+  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=catalogo28" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=movil17" defer></script><script src="app.js?v=catalogo28" defer></script>
 <link rel="stylesheet" href="mobile.css?v=movil17">
 <style>
 /* Compartir productos: controles cómodos para ratón y pantalla táctil. */
@@ -71,7 +74,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 .product-share :focus-visible,.product-card .share-card-btn:focus-visible{outline:2px solid var(--theme-brand-surface,var(--ink,#333));outline-offset:2px}
 </style>
 <link rel="stylesheet" href="product-gallery.css?v=galeria25">
-<script src="product-gallery.js?v=galeria25" defer></script>
+<script src="product-gallery.js?v=catalogo28" defer></script>
 <!-- Instalación de Emily como aplicación web -->
 <link rel="manifest" href="emily-tienda-app.webmanifest">
 <link rel="apple-touch-icon" href="emily-tienda-icon-v3-192.png">
@@ -145,12 +148,12 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
           <button class="chip active" data-gender="Todos">Todos</button><button class="chip" data-gender="Mujer">Mujer</button><button class="chip" data-gender="Hombre">Hombre</button>
         </div>
         <div class="catalog-controls">
-          <label class="search-field"><span class="icon-search"></span><input id="search" type="search" placeholder="Buscar prendas, zapatos…" aria-label="Buscar productos"></label>
+          <label class="search-field"><span class="icon-search"></span><input id="search" maxlength="160" type="search" placeholder="Buscar prendas, zapatos…" aria-label="Buscar productos"></label>
           <select id="categorySelect" aria-label="Filtrar categoría"><option value="Todos">Categorías</option><option>Cadenas</option><option>Calzado</option><option>Camisetas</option><option>Camisas</option><option>Bisutería y accesorios</option></select>
           <select id="stockSelect" aria-label="Filtrar por disponibilidad"><option value="Todos">Todo el stock</option><option value="Disponible">Disponibles</option><option value="Pocas">Últimas unidades</option><option value="Agotado">Agotados</option></select><select id="sort" aria-label="Ordenar productos"><option value="featured">Destacados</option><option value="priceAsc">Menor precio</option><option value="priceDesc">Mayor precio</option><option value="name">Nombre A–Z</option></select>
         </div>
       </div>
-      <div class="model-filter" id="modelFilters" aria-label="Tipos de modelos" hidden></div><div class="products-grid" id="products"></div><div class="load-more" id="loadMoreWrap" hidden><p class="muted small" id="shownCount"></p><button class="btn btn-outline" id="loadMore" type="button">Ver más modelos <span>+</span></button></div>
+      <div class="model-filter" id="modelFilters" aria-label="Tipos de modelos" hidden></div><div class="products-grid" id="products"></div><div class="load-more" id="loadMoreWrap" hidden><p class="muted small" id="shownCount"></p><button class="btn btn-outline" id="catalogPrevious" type="button" hidden>← Anteriores</button><button class="btn btn-outline" id="loadMore" type="button">Ver más modelos <span>+</span></button></div>
       <div id="emptyResults" class="empty-state" hidden><h3>No encontramos productos</h3><p>Prueba otra búsqueda o elimina los filtros.</p><button id="clearFilters" class="btn btn-outline">Ver toda la colección</button></div>
     </section>
     <section id="pedido" class="order-section">

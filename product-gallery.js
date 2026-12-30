@@ -31,7 +31,7 @@
   // Only photo covers are requested in the listing. Video bytes are not requested until playback.
   function initPublic(){
     const list=$("products"),detail=$("productDetail"),dialog=$("productDialog");if(!list||!detail||!dialog)return;
-    const covers=new Map(),started=new WeakSet();let coverReady=false;
+    const covers=new Map(),started=new WeakSet(),asked=new Set();let coverReady=false;
     function applyCovers(root){
       if(!coverReady)return;
       root.querySelectorAll("button[data-product]").forEach(b=>{
@@ -45,9 +45,11 @@
       });
     }
     async function loadCovers(){
-      try{const rows=await C.galleryCovers();for(const row of rows){if(skuOK(row.sku)&&typeof row.cover_path==="string"&&row.cover_path.split("/")[0]===row.sku&&row.cover_path.endsWith(".jpg")){const src=mediaURL(row.cover_path);if(src)covers.set(row.sku,src);}}
+      const ids=[...list.querySelectorAll("button[data-product]"),...detail.querySelectorAll("button[data-product]")].map(b=>b.dataset.product).filter(sku=>skuOK(sku)&&!asked.has(sku));
+      const unique=[...new Set(ids)];if(!unique.length)return;unique.forEach(sku=>asked.add(sku));
+      try{const rows=await C.galleryCovers(unique);for(const row of rows){if(skuOK(row.sku)&&typeof row.cover_path==="string"&&row.cover_path.split("/")[0]===row.sku&&row.cover_path.endsWith(".jpg")){const src=mediaURL(row.cover_path);if(src)covers.set(row.sku,src);}}
         coverReady=true;applyCovers(list);applyCovers(detail);
-      }catch{/* The existing catalog and original photos remain usable. */}
+      }catch{unique.forEach(sku=>asked.delete(sku));/* Existing catalog and photos remain usable. */}
     }
     function makeGallery(layout,original,row,sku,name){
       let items=safeItems(row,sku).map(x=>({type:x.type,path:x.path,src:mediaURL(x.path)}));
@@ -110,8 +112,8 @@
         makeGallery(layout,original,row,sku,name);
       }).catch(()=>{/* no gallery never breaks product selection */});
     }
-    new MutationObserver(()=>applyCovers(list)).observe(list,{childList:true,subtree:true});
-    new MutationObserver(observeDetail).observe(detail,{childList:true,subtree:true});
+    new MutationObserver(()=>{applyCovers(list);loadCovers();}).observe(list,{childList:true,subtree:true});
+    new MutationObserver(()=>{observeDetail();loadCovers();}).observe(detail,{childList:true,subtree:true});
     // A video must stop when the existing product dialog is closed or replaced.
     dialog.addEventListener("close",()=>closeVideo(detail));
     observeDetail();loadCovers();

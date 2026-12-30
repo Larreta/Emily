@@ -97,6 +97,24 @@ window.EMILY_CLOUD=(()=>{
     finally{session=null;}
   }
   async function state(){const rows=await request("/rest/v1/emily_state?id=eq.1&select=version,initialized,demo");if(!Array.isArray(rows)||rows.length!==1)throw Error("No se encontró la configuración del catálogo. Ejecuta el SQL de instalación.");return rows[0];}
+  // The public storefront requests bounded, indexed pages; admin full reads remain unchanged.
+  async function catalogMeta(){return request("/rest/v1/rpc/emily_catalog_meta_v1",{method:"POST",body:{}});}
+  async function catalogPage(filters,cursor=null,cart={}){
+    const data=await request("/rest/v1/rpc/emily_catalog_page_v1",{method:"POST",body:{p_filters:filters,p_cursor:cursor,p_cart:cart}});
+    if(!data||!Array.isArray(data.items)||data.items.length>12)throw Error("Respuesta de catálogo inválida.");
+    return data;
+  }
+  async function catalogItems(ids){
+    const valid=[...new Set(ids.filter(x=>typeof x==="string"&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(x)))];
+    const result=[];
+    for(let i=0;i<valid.length;i+=40){
+      const sku=valid.slice(i,i+40).map(x=>'"'+x+'"').join(",");
+      const rows=await request("/rest/v1/emily_products?select=data&sku=in."+encodeURIComponent("("+sku+")"));
+      if(!Array.isArray(rows))throw Error("No se pudieron cargar los artículos de tu bolsa.");
+      result.push(...rows.map(x=>x.data));
+    }
+    return result;
+  }
   async function publicCatalog(){
     // Read by batches; verifies no publish occurred while the pages were loading.
     for(let attempt=0;attempt<3;attempt++){
@@ -215,7 +233,17 @@ window.EMILY_CLOUD=(()=>{
     if(!galleryPath.test(path))throw Error("Referencia de archivo inválida.");
     return url+"/storage/v1/object/public/"+galleryBucket+"/"+path.split("/").map(encodeURIComponent).join("/");
   }
-  async function galleryCovers(){
+  async function galleryCovers(ids){
+    if(Array.isArray(ids)){
+      const valid=[...new Set(ids.filter(x=>typeof x==="string"&&gallerySku.test(x)))],result=[];
+      for(let i=0;i<valid.length;i+=40){
+        const sku=valid.slice(i,i+40).map(x=>'"'+x+'"').join(",");
+        const rows=await request("/rest/v1/emily_product_gallery?select=sku,cover_path&cover_path=not.is.null&sku=in."+encodeURIComponent("("+sku+")"));
+        if(!Array.isArray(rows))throw Error("No se pudo consultar la portada.");
+        result.push(...rows);
+      }
+      return result;
+    }
     const result=[];let offset=0;
     for(;;){
       const rows=await request("/rest/v1/emily_product_gallery?select=sku,cover_path&cover_path=not.is.null&order=sku.asc&limit=200&offset="+offset);
@@ -262,5 +290,5 @@ window.EMILY_CLOUD=(()=>{
   }
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {galleryCovers,galleryGet,galleryURL,gallerySave,galleryUpload,galleryDelete,resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posFindCustomer,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,trackOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {catalogMeta,catalogPage,catalogItems,galleryCovers,galleryGet,galleryURL,gallerySave,galleryUpload,galleryDelete,resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posFindCustomer,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,trackOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();
