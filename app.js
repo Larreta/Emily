@@ -9,13 +9,15 @@ let trackingBusy=false,paymentTracking=null,paymentBusy=false,trackingGeneration
 function hideTrackingPayment(){const q=trackingId("trackingQuote");if(q)q.hidden=true;const r=trackingId("trackingResult");if(r)r.hidden=true;paymentTracking=null;trackingGeneration++;const el=trackingId("trackingPayment");if(el){el.hidden=true;trackingId("trackingPaymentLink").hidden=true;trackingId("trackingPaymentLink").removeAttribute("href");trackingId("trackingPaymentStatus").textContent="";}}
 function displayTrackingPayment(result,id,code){
  const p=trackingId("trackingPayment"),q=result.shipping_quote;
- if(!p||!result.can_pay||result.payment?.status==="paid")return;
+ if(!p||!result.can_pay||["paid","review","verifying"].includes(result.payment?.status))return;
  const total=Number(q?.total??result.products_total);
  if(!Number.isFinite(total)||total<=0)return;
  paymentTracking={id,code,total};p.hidden=false;
  trackingId("trackingPaymentTotal").textContent="Total a pagar: "+new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(total);
  trackingId("trackingPaymentNote").textContent=q?.duties==="buyer"?"Los gastos aduaneros de destino corresponden al comprador según la cotización. El pago se procesa en Payphone.":"El pago se procesa en Payphone. Verificaremos las existencias antes de confirmarlo.";
  trackingId("trackingPaymentStart").disabled=false;
+ if(result.payment?.status==="expired")trackingId("trackingPaymentStatus").textContent="El enlace anterior venció sin confirmarse. Puedes generar uno nuevo.";
+ if(result.payment?.status==="prepared")trackingId("trackingPaymentStart").textContent="Continuar al pago con tarjeta";else trackingId("trackingPaymentStart").textContent="Pagar con tarjeta";
 }
 function trackingHostOk(){try{return location.protocol==="https:"&&new URL(window.TIENDA.urlTiendaPublica).origin===location.origin;}catch{return false;}}
 function trackMessage(message,success=false){const el=trackingId("trackingResult");el.hidden=false;el.textContent=message;el.classList.toggle("success",success);}
@@ -32,7 +34,7 @@ async function consultTracking(){
     const q=result.shipping_quote,fmt=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
     let quote="";
     if(q?.currency==="USD"&&[q.products,q.shipping,q.total].every(n=>Number.isFinite(Number(n))&&Number(n)>=0)){
-     const note={pending:"Los impuestos de destino aún deben confirmarse.",included:"Los impuestos de destino están incluidos según la cotización.",buyer:"Los gastos aduaneros de destino corresponden al comprador."}[q.duties]||"";
+     const note=q.destination_country==="EC"?"Envío nacional cotizado; no requiere aduana.":({pending:"Los impuestos de destino aún deben confirmarse.",included:"Los impuestos de destino están incluidos según la cotización.",buyer:"Los gastos aduaneros de destino corresponden al comprador."}[q.duties]||"");
      trackingId("trackingProducts").textContent=fmt(q.products);
      trackingId("trackingShipping").textContent=fmt(q.shipping);
      trackingId("trackingQuotedTotal").textContent=fmt(q.total)+" USD";
@@ -42,6 +44,9 @@ async function consultTracking(){
     const ps=result.payment?.status;
     if(ps==="paid")quote+="\nPago aprobado: "+fmt(result.payment.total)+" USD";
     else if(["review","verifying"].includes(ps))quote+="\nPago por verificar. No vuelvas a pagar hasta confirmar el resultado.";
+    else if(ps==="expired")quote+="\nEl enlace anterior expiró sin confirmación en Emily.";
+    else if(ps==="prepared")quote+="\nPago pendiente de completar en Payphone.";
+    if(result.status==="pending"&&!result.can_pay&&!["paid","review","verifying"].includes(ps))quote+=q?"\nEl pago se habilitará cuando Emily confirme las condiciones y el total.":"\nSi solicitaste envío, espera la cotización de Emily. Si solicitaste retiro y no aparece el pago, contacta a la tienda.";
     trackMessage(trackingNumber(id)+" · "+state[0]+"\n"+state[1]+(when?"\nÚltima actualización: "+when:"")+quote,true);
     displayTrackingPayment(result,id,code);
   }catch{trackMessage("No pudimos consultar el estado. Comprueba la conexión y vuelve a intentarlo.");}
@@ -65,7 +70,9 @@ if(trackingId("trackingForm")){
    if(result?.test!==false||Number(result.amountCents)!==Math.round(target.total*100))throw Error("El importe cambió. Consulta el pedido otra vez.");
    if(!result.url){status.textContent="Ya hay un pago en proceso. Consulta de nuevo antes de pagar.";return;}
    const url=new URL(result.url);if(url.origin!=="https://pay.payphonetodoesposible.com"||url.pathname!=="/Anonymous/Index")throw Error("Enlace de pago no válido.");
-   link.href=url.href;link.hidden=false;link.focus();status.textContent="Abre el formulario seguro y finaliza el pago antes de que expire.";
+   link.href=url.href;link.hidden=false;status.textContent="Abriendo el formulario seguro de Payphone. Si no se abre, utiliza el enlace de abajo.";
+   // Same-tab navigation: no popup or second click is needed; retain the explicit fallback link.
+   link.click();
   }catch(e){if(generation===trackingGeneration)status.textContent=e.message||"No se pudo preparar el pago.";}
   finally{paymentBusy=false;if(generation===trackingGeneration)btn.disabled=false;}
  });
@@ -429,9 +436,9 @@ function renderPaymentChoice(){
  const national=($("shippingCountry")?.value||"EC")==="EC",pickup=$("delivery")?.value==="Retiro a coordinar",allowed=cardAvailable&&(national||!pickup);
  card.disabled=!allowed;if(!allowed)email.checked=true;
  $("heroCardStatus").textContent=cardAvailable?"Payphone · Ecuador e internacional":cardChecked?"Próximamente":"Consultando disponibilidad";
- $("cardAvailability").textContent=cardAvailable?(national?"Disponible tras confirmar el total":pickup?"Selecciona envío a domicilio":"Disponible tras aprobar la exportación"):cardChecked?"Aún no disponible":"Consultando disponibilidad";
- $("cardChoiceHelp").textContent=email.checked?"Te contactaremos para acordar la entrega y el pago. Tu pedido también tendrá un enlace privado de seguimiento.":cardAvailable?(national?"Registra el pedido. Cuando el envío y el total estén confirmados podrás pagar de forma segura en Payphone.":"Para exportaciones desde Ecuador, Emily confirma la cobertura, el costo de envío y la documentación. Consulta Mi pedido para pagar en USD cuando esté aprobado. Los impuestos y aranceles de destino corren por cuenta del comprador según lo acordado."):"El pago con tarjeta aún no está habilitado. Puedes enviar tu pedido por correo y coordinar el pago directamente.";
- if(directReady&&!sending&&!config.catalogoDemo)$("submitOrder").textContent=card.checked?"Solicitar pedido con tarjeta":"Enviar pedido por correo";
+ $("cardAvailability").textContent=cardAvailable?(national?(pickup?"Paga después de registrar el pedido":"Disponible tras cotizar el envío"):pickup?"Selecciona envío a domicilio":"Disponible tras aprobar la exportación"):cardChecked?"Aún no disponible":"Consultando disponibilidad";
+ $("cardChoiceHelp").textContent=email.checked?"Te contactaremos para acordar la entrega y el pago. Tu pedido también tendrá un enlace privado de seguimiento.":cardAvailable?(national?(pickup?"Registra el pedido y continúa directamente al pago seguro de Payphone.":"Registra el pedido. Cuando Emily cotice el envío, podrás pagar el total en Mi pedido."):"Para exportaciones desde Ecuador, Emily confirma la cobertura, el costo de envío y la documentación. Consulta Mi pedido para pagar en USD cuando esté aprobado. Los impuestos y aranceles de destino corren por cuenta del comprador según lo acordado."):"El pago con tarjeta aún no está habilitado. Puedes enviar tu pedido por correo y coordinar el pago directamente.";
+ if(directReady&&!sending&&!config.catalogoDemo){$("submitOrder").textContent=card.checked?(national&&pickup?"Registrar y continuar al pago":"Solicitar pedido con tarjeta"):"Enviar pedido por correo";$("submissionHelp").textContent=card.checked?(national&&pickup?"El pedido se registra primero. Después aparecerá el botón de pago seguro; no se cobra automáticamente.":"El pedido se registra sin cobrar. Cuando se confirme el costo de entrega, podrás consultar y pagar el total."):"El pedido se registra sin cobrar. Emily te contactará por correo para coordinar la entrega y el pago.";}
 }
 function goToOrder(method="current"){
  closeDialog("cartDialog");
@@ -563,6 +570,7 @@ form.addEventListener("submit",async event=>{
  if(JSON.stringify(verified)!==JSON.stringify(cart)){cart=verified;persist();status("El stock registrado cambió. Revisa tu bolsa antes de enviar el pedido.");return;}
  const data=new FormData(form);
  const cardRequested=cardAvailable&&(data.get("pais")==="EC"||data.get("entrega")==="Envío a domicilio")&&data.get("payment_method")==="card";
+ const immediateCard=cardRequested&&data.get("pais")==="EC"&&data.get("entrega")==="Retiro a coordinar";
  if(cardRequested&&!cart.length){status("Agrega al menos un producto antes de solicitar el pago con tarjeta.");return;}
  const originalNotes=String(data.get("observaciones")||"").trim();
  const notePrefix=cardRequested?"Preferencia de pago: tarjeta Payphone. ":"";
@@ -590,9 +598,13 @@ form.addEventListener("submit",async event=>{
   form.reset();if(shipping)shipping.fill($("shippingCountry"));updateDelivery();
   if(trackingId("trackingReceipt")){
    showTrackingReceipt(receipt);
-   $("receiptTrackingOpen").textContent=cardRequested?"Consultar mi pedido y continuar al pago":"Consultar mi pedido";
+   $("receiptTrackingOpen").textContent=immediateCard?"Continuar al pago con tarjeta":cardRequested?"Consultar cotización y pago":"Consultar mi pedido";
+   $("receiptTrackingOpen").classList.toggle("btn-dark",cardRequested);$("receiptTrackingOpen").classList.toggle("btn-outline",!cardRequested);
   }
-  status((receipt.demo?"Solicitud de prueba registrada. ":"¡Solicitud recibida! ")+orderNumber(receipt.id)+" · Importe de productos "+money(receipt.total)+". Guarda el número. "+(cardRequested?"Consulta el pedido para pagar con tarjeta cuando el total esté confirmado.":"La tienda te contactará para confirmar disponibilidad, entrega y pago.")+(unchanged?"":" Tu bolsa cambió durante el envío; revísala antes de ordenar de nuevo."),true);
+  status((receipt.demo?"Solicitud de prueba registrada. ":"¡Solicitud recibida! ")+orderNumber(receipt.id)+" · Importe de productos "+money(receipt.total)+". Guarda el número. "+(immediateCard?"Continúa al pago con tarjeta en Mi pedido.":cardRequested?"Te avisaremos cuando esté cotizado el envío; consulta el pedido para pagar el total.":"La tienda te contactará para confirmar disponibilidad, entrega y pago.")+(unchanged?"":" Tu bolsa cambió durante el envío; revísala antes de ordenar de nuevo."),true);
+  if(immediateCard&&!receipt.demo&&trackingCodeOk(String(receipt.tracking_code||""))){
+   const next=$("receiptTrackingOpen").getAttribute("href");if(location.hash!==next)location.hash=next;else trackFromLink();
+  }
  }catch(err){status((err.message||"No se pudo verificar la recepción.")+" Tu bolsa permanece intacta. Si cambió un precio o promoción, recarga la página y revisa el total. Si fue un problema de conexión, reintenta con los mismos datos.");}
  finally{sending=false;submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";controls.forEach(([x,disabled])=>x.disabled=disabled);updateDelivery();renderPaymentChoice();}
 });

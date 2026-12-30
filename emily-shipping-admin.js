@@ -1,7 +1,7 @@
 "use strict";
 window.EMILY_SHIPPING_ADMIN=(()=>{
  const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
- let target=null,initialized=false,saving=false,rateReady=false;
+ let target=null,initialized=false,saving=false,rateReady=false,wasDomestic=null;
  // Transport providers have no activated credentials. Only official manual quotation links
  // are used; an authenticated server-side quote adapter can be connected later.
  const providers=Object.freeze({
@@ -40,7 +40,7 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
    evt.preventDefault();if(!admin()||!$("shippingForm").reportValidity())return;
    const result=update();if(!result)return;
    const carrier=$("shipCarrier").value.trim(),origin=$("shipOriginCity").value.trim()+", "+shipping().name($("shipOriginCountry").value),dest=$("shipDestCity").value.trim()+", "+shipping().name($("shipDestCountry").value);
-   const line=["Emily · Cotización de envío",target?"Pedido "+target.ref:"", "Origen: "+origin,"Destino: "+dest,carrier?"Transportista: "+carrier:"","Productos: "+money(result.products),"Envío: "+money(result.shipping),"Total: "+money(result.total)+" USD", $("shipDuties").value, "Sujeto a disponibilidad, restricciones del transportista y confirmación de la tienda. No implica un cobro."].filter(Boolean).join("\n");
+   const line=["Emily · Cotización de envío",target?"Pedido "+target.ref:"", "Origen: "+origin,"Destino: "+dest,carrier?"Transportista: "+carrier:"","Productos: "+money(result.products),"Envío: "+money(result.shipping),"Total: "+money(result.total)+" USD", ($("shipDestCountry").value==="EC"&&$("shipOriginCountry").value==="EC"?"Envío nacional; sin aduana.":$("shipDuties").value), "Sujeto a disponibilidad, restricciones del transportista y confirmación de la tienda. No implica un cobro."].filter(Boolean).join("\n");
    $("shippingQuoteText").value=line;$("shippingQuoteText").hidden=false;
    try{await navigator.clipboard.writeText(line);$("shippingStatus").textContent="Cotización copiada. Puedes compartirla con el comprador.";}catch{$("shippingQuoteText").focus();$("shippingQuoteText").select();$("shippingStatus").textContent="Seleccionamos la cotización para que puedas copiarla.";}
   });
@@ -57,7 +57,7 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
     if(!q||q.currency!=="USD"||Number(q.total)!==result.total)throw Error("El importe cambió. Actualiza el pedido antes de continuar.");
     target.quote=q;
     document.dispatchEvent(new CustomEvent("emily:shipping-quoted",{detail:{id:pending,quote:q}}));
-    $("shippingStatus").textContent=q.export_approved?"Exportación aprobada. El cliente puede consultar Mi pedido y pagar con tarjeta durante 48 horas. No se realizó ningún cobro.":"Cotización guardada. El comprador podrá verla en Mi pedido durante 48 horas. No se realizó ningún cobro.";
+    $("shippingStatus").textContent=q.export_approved?"Exportación aprobada. El cliente puede consultar Mi pedido y pagar con tarjeta durante 48 horas. No se realizó ningún cobro.":values.origin_country==="EC"&&values.destination_country==="EC"?"Cotización nacional guardada. El comprador puede consultar el total y pagar con tarjeta si su pedido es elegible. No se realizó ningún cobro.":"Cotización guardada. El comprador podrá verla en Mi pedido durante 48 horas. No se realizó ningún cobro.";
    }catch(e){$("shippingStatus").textContent=e.message||"No se pudo guardar el importe. Actualiza el pedido antes de intentarlo nuevamente.";}
    finally{saving=false;controls.forEach(([el,was])=>el.disabled=was);}
   };
@@ -67,6 +67,12 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   providerUI();
   const productsRaw=$("shipProducts").value,cost=$("shipCost").value,products=Number(productsRaw);
   const domestic=$("shipOriginCountry").value==="EC"&&$("shipDestCountry").value==="EC";
+  if(domestic){$("shipDuties").selectedIndex=1;$("shipDuties").disabled=true;}
+  else {if(wasDomestic===true)$("shipDuties").selectedIndex=0;$("shipDuties").disabled=false;}
+  wasDomestic=domestic;
+  $("shipDutiesLabel").textContent=domestic?"Impuestos (sin aduana)":"Impuestos y aduana";
+  $("shipDutiesDomestic").hidden=!domestic;
+  $("shipDuties").hidden=domestic;
   const exportRoute=Boolean(target)&&$("shipOriginCountry").value==="EC"&&$("shipDestCountry").value!==""&&$("shipDestCountry").value!=="EC";
   $("shipExportFields").hidden=!exportRoute;
   $("shipExportApprove").disabled=!exportRoute;
@@ -93,7 +99,7 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   if(!ready()||!admin())return;
   target=order?{id:order.id,ref:"PED-"+String(order.id).padStart(6,"0"),quote:order.customer?.shipping_quote}:null;
   $("shippingSave").hidden=!order||order.demo||!order.lines?.length||order.status!=="pending";
-  $("shippingForm").reset();$("shipProducts").readOnly=Boolean(order);
+  $("shippingForm").reset();wasDomestic=null;$("shipProducts").readOnly=Boolean(order);
   $("shipProducts").value=order?Number(order.total).toFixed(2):"";
   const dest=shipping().destination(order?.customer?.city||"");
   $("shipOriginCountry").value="EC";$("shipDestCountry").value=dest.country;$("shipDestCity").value=dest.city;
