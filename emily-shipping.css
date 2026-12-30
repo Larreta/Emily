@@ -1,0 +1,15 @@
+.emily-shipping-summary{display:grid;gap:5px;padding:12px 0;border-top:1px solid var(--theme-border,#d8d3c9);margin-top:0}
+.emily-shipping-summary .shipping-line{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:.9rem}
+.emily-shipping-summary .shipping-line strong{text-align:right;font-weight:600}
+.emily-shipping-summary p{margin:0;font-size:.8rem;line-height:1.5;color:var(--theme-on-surface,#48534e)}
+.emily-shipping-dialog{width:min(94vw,610px);max-height:90dvh;overflow:auto}
+.emily-shipping-form{display:grid;gap:14px;padding:18px}
+.emily-shipping-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.emily-shipping-fields label{display:grid;gap:4px;min-width:0}
+.emily-shipping-fields input,.emily-shipping-fields select{width:100%;min-width:0}
+.emily-shipping-totals{display:grid;gap:10px;padding:14px;background:#f3f2ee;color:#303a34;border-radius:10px;border:1px solid #d8d3c9}
+.emily-shipping-totals div{display:flex;justify-content:space-between;gap:10px}
+.emily-shipping-totals div:last-child{padding-top:9px;border-top:1px solid #d3d0c8;font-size:1.1rem}
+.emily-shipping-form textarea{width:100%;min-height:180px;resize:vertical}
+#shippingOpen[hidden],.emily-shipping-dialog [hidden],#regionWrap[hidden],#postalWrap[hidden]{display:none!important}
+@media(max-width:580px){.emily-shipping-fields{grid-template-columns:1fr}.emily-shipping-form{padding:12px}.emily-shipping-dialog{margin:auto}.emily-shipping-summary .shipping-line{align-items:start}}

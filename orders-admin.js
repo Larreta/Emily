@@ -14,7 +14,7 @@ window.STORE_ORDERS_ADMIN=(()=>{
   const status=(s,kind="")=>{$("ordersStatus").textContent=s;$("ordersStatus").className="status "+kind;};
   const buttons=(o)=>{
    const button=(a,t,kind="secondary")=>'<button type="button" class="'+kind+'" data-order-action="'+a+'" data-order-id="'+esc(o.id)+'">'+t+'</button>';
-   if(o.status==="pending")return (o.demo||!o.lines.length?"":button("confirm","Confirmar venta","primary"))+button("cancel",o.lines.length?"Cancelar solicitud":"Cerrar consulta");
+   if(o.status==="pending")return (o.customer?.delivery==="Envío a domicilio"&&cloud.accessRole?.()==="admin"&&window.EMILY_SHIPPING_ADMIN?button("shipping","Cotizar envío"):"")+(o.demo||!o.lines.length?"":button("confirm","Confirmar venta","primary"))+button("cancel",o.lines.length?"Cancelar solicitud":"Cerrar consulta");
    if(o.status==="confirmed")return button("return","Devolución o cambio")+ (o.customer.delivery==="Envío a domicilio"?button("ship","Marcar enviado"):"")+button("deliver","Marcar entregado");
    if(o.status==="shipped")return button("deliver","Marcar entregado")+button("return","Devolución o cambio");
    if(o.status==="delivered")return button("return","Devolución o cambio");
@@ -104,6 +104,7 @@ window.STORE_ORDERS_ADMIN=(()=>{
    if(!o)return;
    if(["confirm","return"].includes(action)&&hasChanges()){status("Primero publica o respalda los cambios pendientes del inventario. No se modificó el pedido.","error");return;}
    if(action==="return"){openReturn(o);return;}
+   if(action==="shipping"){window.EMILY_SHIPPING_ADMIN?.open(o);return;}
    const prompt={confirm:"¿Confirmar la venta "+number(o.id)+" por "+money(o.total)+"? Se descontarán las unidades del inventario publicado. Confirma solo una venta acordada y NO vuelvas a usar Venta − para este pedido.",cancel:"¿Cancelar esta solicitud sin descontar existencias?",ship:"¿Marcar el pedido como enviado?",deliver:"¿Marcar el pedido como entregado?"}[action];
    if(!prompt)return;busy=true;const accepted=await window.EMILY_MOBILE.confirm(prompt);if(!accepted){busy=false;return;}
    const controls=[...dialog.querySelectorAll("button,input,select")].map(el=>[el,el.disabled]);controls.forEach(([el])=>el.disabled=true);

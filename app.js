@@ -411,10 +411,18 @@ $("searchButton").addEventListener("click",()=>{$("catalogo").scrollIntoView({be
 $("openCart").addEventListener("click",()=>showDialog("cartDialog"));
 $("editCart").addEventListener("click",()=>showDialog("cartDialog"));
 $("checkoutButton").addEventListener("click",goToOrder);
-$("delivery").addEventListener("change",()=>{
-  const home=$("delivery").value==="Envío a domicilio";$("addressWrap").hidden=!home;$("address").required=home;
-  if(!home)$("address").value="";
-});
+const shipping=window.EMILY_SHIPPING;if(shipping)shipping.fill($("shippingCountry"));
+function updateDelivery(){
+ const delivery=$("delivery").value,home=delivery==="Envío a domicilio",pickup=delivery==="Retiro a coordinar";
+ $("addressWrap").hidden=!home;$("address").required=home;
+ if(!home)$("address").value="";
+ for(const [wrap,field] of [["regionWrap","shippingRegion"],["postalWrap","shippingPostal"]]){
+  if($(wrap)&&$(field)){$(wrap).hidden=!home;$(field).disabled=!home;if(!home)$(field).value="";}
+ }
+ if($("shippingEstimate"))$("shippingEstimate").textContent=pickup?"$0,00 · retiro":"Por cotizar";
+ if($("shippingHelp"))$("shippingHelp").textContent=pickup?"Coordina el lugar y horario de retiro con Emily.":home?"Cotizaremos el transporte al destino seleccionado según cobertura, peso y dimensiones. Antes de cobrar, confirmaremos el total y, cuando corresponda, los gastos de aduana.":"Selecciona el destino y la forma de entrega. Confirmaremos cobertura y costo antes de solicitar el pago.";
+}
+$("delivery").addEventListener("change",updateDelivery);$("shippingCountry")?.addEventListener("change",updateDelivery);updateDelivery();
 const form=$("orderForm"),cloud=window.EMILY_CLOUD;
 const contactOrderEmail=String(config.correoPedidos||"").trim();
 const validOrderEmail=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactOrderEmail);
@@ -478,6 +486,7 @@ form.addEventListener("submit",async event=>{
  const verified=S.sanitizeCart(cart,verifyProducts);
  if(JSON.stringify(verified)!==JSON.stringify(cart)){cart=verified;persist();status("El stock registrado cambió. Revisa tu bolsa antes de enviar el pedido.");return;}
  const data=new FormData(form);
+ try{if(shipping)shipping.normalizeOrder(data);}catch(err){status(err.message);return;}
  if(!cart.length&&!String(data.get("observaciones")||"").trim()){status("Agrega productos a tu bolsa o escribe lo que deseas consultar.");$("notes").focus();return;}
  if(!directReady){
   orderMessage=orderText(data);$("mailDestination").textContent=contactOrderEmail;$("mailPreview").value=orderMessage;
@@ -497,11 +506,11 @@ form.addEventListener("submit",async event=>{
   lastAttempt=null;
   const unchanged=JSON.stringify(cart)===snapshot;
   if(unchanged){cart=[];persist();}
-  form.reset();$("addressWrap").hidden=true;$("address").required=false;
+  form.reset();if(shipping)shipping.fill($("shippingCountry"));updateDelivery();
   if(trackingId("trackingReceipt"))showTrackingReceipt(receipt);
   status((receipt.demo?"Solicitud de prueba registrada. ":"¡Solicitud recibida! ")+orderNumber(receipt.id)+" · Importe de productos "+money(receipt.total)+". Guarda el número. La tienda te contactará para confirmar disponibilidad, entrega y pago."+(unchanged?"":" Tu bolsa cambió durante el envío; revísala antes de ordenar de nuevo."),true);
  }catch(err){status((err.message||"No se pudo verificar la recepción.")+" Tu bolsa permanece intacta. Si cambió un precio o promoción, recarga la página y revisa el total. Si fue un problema de conexión, reintenta con los mismos datos.");}
- finally{sending=false;submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";controls.forEach(([x,disabled])=>x.disabled=disabled);}
+ finally{sending=false;submit.disabled=false;submit.textContent=config.catalogoDemo?"Enviar solicitud de prueba":"Enviar solicitud de compra";controls.forEach(([x,disabled])=>x.disabled=disabled);updateDelivery();}
 });
 $("copyOrder").addEventListener("click",async()=>{
  try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(orderMessage);else{$("mailPreview").focus();$("mailPreview").select();if(!document.execCommand("copy"))throw Error();}$("copyStatus").textContent="Mensaje copiado.";}

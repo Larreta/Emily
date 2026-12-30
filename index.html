@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F4F6F8">
   <meta name="description" content="Descubre ropa, calzado y accesorios para hombres y mujeres. Selecciona tus favoritos y solicita tu pedido en línea.">
-  <title>Emily | Moda y accesorios</title>
+  <title>Emily | Moda y accesorios</title><link rel="stylesheet" href="emily-shipping.css?v=1">
 <script>
 (function(){
   if(location.hostname!=="emily-cor.pages.dev")return;
@@ -57,7 +57,7 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
 </script>
 <link rel="stylesheet" href="styles.css?v=movil17">
 <link rel="stylesheet" href="promotions.css?v=movil17">
-  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=catalogo28" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=movil17" defer></script><script src="app.js?v=catalogo28" defer></script>
+  <script src="mobile.js?v=movil17" defer></script><script src="config.js?v=movil17" defer></script><script src="cloud.js?v=catalogo28" defer></script><script src="theme.js?v=movil17" defer></script><script src="catalogo.js?v=movil17" defer></script><script src="stock.js?v=movil17" defer></script><script src="catalog-editor-core.js?v=movil17" defer></script><script src="promo-pricing.js?v=movil17" defer></script><script src="emily-shipping.js?v=1" defer></script><script src="app.js?v=envios30" defer></script>
 <link rel="stylesheet" href="mobile.css?v=movil17">
 <style>
 /* Compartir productos: controles cómodos para ratón y pantalla táctil. */
@@ -174,13 +174,13 @@ html.theme-loading #themeBootStatus{display:grid;visibility:visible;position:fix
             <label>Nombre y apellido *<input name="nombre" required autocomplete="name" maxlength="100" placeholder="Tu nombre completo"></label>
             <label>Teléfono / WhatsApp *<input name="telefono" type="tel" required autocomplete="tel" maxlength="30" placeholder="+593 99 123 4567"></label>
             <label class="full">Correo electrónico *<input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="nombre@correo.com"></label>
-            <label>Ciudad *<input name="ciudad" required autocomplete="address-level2" maxlength="100" placeholder="Ej. Guayaquil"></label>
+            <label>País de destino *<select id="shippingCountry" name="pais" required autocomplete="country"><option value="EC">Ecuador</option></select></label><label>Ciudad *<input name="ciudad" required autocomplete="address-level2" maxlength="55" placeholder="Ciudad de entrega"></label>
             <label>Entrega *<select name="entrega" id="delivery" required><option value="" disabled selected>Selecciona</option><option>Envío a domicilio</option><option>Retiro a coordinar</option></select></label>
-            <label class="full" id="addressWrap" hidden>Sector / dirección *<input name="direccion" id="address" autocomplete="street-address" maxlength="200" placeholder="Dirección o referencia de entrega"></label>
+            <label id="regionWrap" hidden>Provincia / estado<input name="provincia" id="shippingRegion" autocomplete="address-level1" maxlength="40" disabled placeholder="Provincia, estado o región"></label><label id="postalWrap" hidden>Código postal<input name="postal" id="shippingPostal" autocomplete="postal-code" maxlength="20" disabled placeholder="Si corresponde"></label><label class="full" id="addressWrap" hidden>Sector / dirección *<input name="direccion" id="address" autocomplete="street-address" maxlength="130" placeholder="Dirección o referencia de entrega"></label>
             <label class="full">¿Deseas algo adicional? <span class="muted">(opcional)</span><textarea name="observaciones" id="notes" rows="4" maxlength="1000" placeholder="Describe un producto que buscas, color, talla, indicaciones…"></textarea></label>
           </div>
           <label class="consent"><input type="checkbox" name="consentimiento" required><span>Autorizo el uso de mis datos de contacto y entrega para gestionar mi solicitud de compra. No incluyas datos bancarios en observaciones.</span></label>
-          <div class="price-notice"><span>Importe referencial de productos</span><strong id="formTotal">$0.00</strong></div>
+          <div class="price-notice"><span>Subtotal de productos</span><strong id="formTotal">$0.00</strong></div><div class="emily-shipping-summary" aria-live="polite"><div class="shipping-line"><span>Envío</span><strong id="shippingEstimate">Por cotizar</strong></div><p id="shippingHelp">Selecciona el destino y la forma de entrega. Confirmaremos cobertura y costo antes de solicitar el pago.</p></div>
           <button type="submit" id="submitOrder" disabled class="btn btn-dark submit-button">Comprobando pedidos…</button>
           <p class="small muted" id="submissionHelp">Comprobando disponibilidad del formulario. No se realiza ningún cobro en esta página.</p>
           <p id="formStatus" class="status" role="status" aria-live="polite" hidden></p>
