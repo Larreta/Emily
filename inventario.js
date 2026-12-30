@@ -97,7 +97,7 @@ function render(){
  metrics();const query=norm($("query").value||""),cat=$("category").value,filter=$("availability").value;
  const filtered=items.filter(p=>norm([p.id,p.nombre,p.categoria,p.tipo,p.publico,p.detalle,p.color,p.colores,p.codigoQR||"",p.codigoBarras||""].join(" ")).includes(query)&&(!cat||p.categoria===cat)&&(!filter||state(S.total(p))===filter));
  $("adminPagination").hidden=paged?false:filtered.length<=adminLimit;
- $("adminPrevious").hidden=!paged;
+ if($("adminPrevious"))$("adminPrevious").hidden=!paged;
  $("adminMore").textContent=paged?"Siguiente":"Mostrar más productos";
  $("adminCount").textContent=paged?("Página "+(pageIndex+1)+" · "+filtered.length+" fichas"+(dirty?" · Cambios pendientes":"")):("Mostrando "+Math.min(filtered.length,adminLimit)+" de "+filtered.length+" productos");buttons();
  $("catalog-list").innerHTML=filtered.slice(0,adminLimit).map(p=>{
@@ -161,9 +161,9 @@ for(const id of ["query","category","availability"])$(id).addEventListener(id===
  searchTimer=setTimeout(()=>{cursors=[null];pageIndex=0;pageLoad(0);},id==="query"?280:0);
 });
 $("adminMore").addEventListener("click",()=>{if(paged){if(!dirty&&nextCursor!==null&&!loading)pageLoad(pageIndex+1);return;}adminLimit+=50;render();});
-$("adminPrevious").addEventListener("click",()=>{if(paged&&!dirty&&!loading&&pageIndex>0)pageLoad(pageIndex-1);});
-$("inventoryReload").hidden=!paged||!canInventory;
-$("inventoryReload").addEventListener("click",async()=>{
+$("adminPrevious")?.addEventListener("click",()=>{if(paged&&!dirty&&!loading&&pageIndex>0)pageLoad(pageIndex-1);});
+if($("inventoryReload"))$("inventoryReload").hidden=!paged||!canInventory;
+$("inventoryReload")?.addEventListener("click",async()=>{
  if(dirty&&!await window.EMILY_MOBILE.confirm("¿Descartar los cambios que aún no has publicado? Los productos guardados no se alterarán."))return;
  items=[...baseline.values()].map(clone);dirty=false;remember();clearTimeout(searchTimer);render();await resetPage();
 });
