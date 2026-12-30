@@ -1,0 +1,84 @@
+/* Editorial boutique setting for the login only; the management interface is untouched. */
+body:has(> #loginPanel:not([hidden])){
+  min-height:100vh;
+  min-height:100svh;
+  display:flex;
+  flex-direction:column;
+}
+body:has(> #loginPanel:not([hidden])) > .inv-header{flex:none}
+#loginPanel{
+  position:relative;
+  isolation:isolate;
+  flex:1 0 auto;
+  min-height:calc(100vh - 92px);
+  min-height:calc(100svh - 92px);
+  display:grid;
+  place-items:center;
+  padding:clamp(28px,5vh,60px) clamp(16px,5vw,64px);
+  background-color:#38322d;
+  background-image:
+    linear-gradient(110deg,rgba(31,27,24,.18),rgba(30,27,24,.32)),
+    url('emily-login-boutique.webp');
+  background-position:center,center 54%;
+  background-repeat:no-repeat;
+  background-size:cover;
+}
+body:has(> #loginPanel:not([hidden])) > #loginPanel{min-height:0}
+#loginPanel[hidden]{display:none!important}
+#loginPanel .login-card{
+  width:min(100%,470px);
+  min-width:0;
+  border:1px solid var(--theme-border,#ded8cf);
+  border-top:3px solid var(--theme-accent,#c1a16d);
+  border-radius:12px;
+  padding:clamp(26px,3.2vw,44px);
+  box-shadow:0 24px 66px #1b15114d,0 3px 14px #1b15111a;
+  background:var(--theme-surface,#fff);
+  color:var(--theme-on-surface,#292825);
+}
+#loginPanel .login-kicker{letter-spacing:.18em;margin-bottom:16px;font-size:11px}
+#loginPanel .login-card h1{font-size:clamp(36px,4.2vw,48px);line-height:1.08;margin-bottom:12px}
+#loginPanel .login-card>p{line-height:1.6;font-size:14px}
+#loginPanel .login-card form{gap:8px;margin-top:22px}
+#loginPanel .login-card form label{font-size:12px}
+#loginPanel .login-card form input{
+  min-height:49px;
+  border-radius:6px;
+  font-size:16px;
+  margin-bottom:6px;
+}
+#loginPanel .login-card form button{
+  min-height:50px;
+  border-radius:6px;
+  margin-top:5px;
+}
+#loginPanel .login-status{margin-top:16px!important;font-size:13px!important}
+#loginPanel .login-back{
+  display:inline-flex;
+  align-items:center;
+  min-height:40px;
+  margin-top:1px;
+  font-size:13px;
+  line-height:1.4;
+}
+#loginPanel .login-back:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:720px){
+  #loginPanel{
+    padding:30px 14px 36px;
+    background-position:center,12% 50%;
+  }
+  #loginPanel .login-card{width:min(100%,440px);padding:26px 22px;border-radius:10px}
+  #loginPanel .login-card h1{font-size:38px}
+  #loginPanel .login-card form{margin-top:20px}
+  #loginPanel .login-back{min-height:44px}
+  #loginPanel .login-card form input{min-height:48px}
+}
+@media(max-width:360px){
+  #loginPanel{padding-inline:11px}
+  #loginPanel .login-card{padding:24px 18px}
+  #loginPanel .login-card h1{font-size:34px}
+}
+@media(max-height:680px) and (min-width:721px){
+  #loginPanel{padding-block:22px}
+  #loginPanel .login-card{padding-block:28px}
+}
