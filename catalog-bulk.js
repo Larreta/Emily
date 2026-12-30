@@ -46,16 +46,16 @@ window.EMILY_BULK=(()=>{
    yield Object.fromEntries(header.map((k,i)=>[k,values[i]]));
   }
  }
- function normalize(p){
+ function normalize(p,includeFee=false){
   if(!p||typeof p!=="object"||Array.isArray(p))throw Error("Ficha inválida.");
   if(!String(p.id??"").trim())throw Error("Cada producto necesita una referencia única (id).");
   if(p.retiredReferences?.length)throw Error("No se pueden importar referencias retiradas como altas nuevas.");
   const split=Array.isArray(p.inventario),strList=x=>Array.isArray(x)?x.join(", "):String(x??"");
-  const precio=typeof p.precio==="string"?p.precio.replace(",","."):p.precio;
+  const original=typeof p.precio==="string"?p.precio.replace(",","."):p.precio;const precio=includeFee?window.EMILY_PRICE.gross(original):original;if(includeFee&&precio===null)throw Error("Importe neto inválido.");
   return C.fromFields({id:p.id,nombre:p.nombre,categoria:p.categoria,tipo:p.tipo,publico:p.publico||"Unisex",precio,stock:p.stock,tallas:strList(p.tallas)||"Única",colores:strList(p.colores)||p.color||"Único",detalle:p.detalle||"",imagen:p.imagen||"",codigoQR:p.codigoQR||p.codigoqr||p.codigoBarras||p.codigobarras||"",mode:split?"variants":"total"},split?p.inventario:[],[]);
  }
  async function run(file,{cloud,version,demo,cancelled,progress}){
-  let batch=[],bytes=0,read=0,added=0,skipped=0,committed=0;
+  const includeFee=Boolean(document.getElementById("bulkFeeMode")?.checked);let batch=[],bytes=0,read=0,added=0,skipped=0,committed=0;
   const summary=()=>added+" productos agregados · "+skipped+" referencias existentes omitidas · "+committed+" filas procesadas.";
   const flush=async()=>{
    if(!batch.length)return;
@@ -66,7 +66,7 @@ window.EMILY_BULK=(()=>{
   try{
    for await(const p of records(file)){
     if(cancelled())break;read++;
-    const data=normalize(p),size=JSON.stringify(data).length;
+    const data=normalize(p,includeFee),size=JSON.stringify(data).length;
     if(batch.length>=25||bytes+size>1800000){await flush();if(cancelled())break;}
     batch.push({old_id:null,data});bytes+=size;
    }

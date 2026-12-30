@@ -5,6 +5,23 @@ const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,
 function init(api){
  let fullScan=false,replacingId=null,replacementRef=null,scanReplaceId=null,editingId=null,imageSrc="",rowMemory=new Map(),imageBusy=false,photoSession=0,stream=null,scanSession=0,activeLabel=null,activeVariant=null,registrationLabel=false,pending=null,searching=false,lookupGeneration=0,ops=0,entered=0,sold=0;
  const editor=$("productEditor"),scanner=$("scanDialog"),label=$("labelDialog");
+ // A single public price, with optional gross-up before saving. Local inventory remains compatible.
+ const fee=window.EMILY_PRICE;
+ function pricing(finalId,netId,modeId,summaryId){
+  const final=$(finalId),net=$(netId),mode=$(modeId),summary=$(summaryId);
+  if(!fee||!net||!mode||!summary)return {init:(value)=>{final.value=value??"";}};
+  function update(){
+   net.disabled=!mode.checked;net.required=mode.checked;final.readOnly=mode.checked;
+   if(mode.checked){const v=fee.gross(net.value);final.value=v===null?"":v.toFixed(2);}
+   const v=fee.net(final.value);
+   summary.textContent=v===null?"Introduce un importe válido.":"Recibirías aproximadamente $"+v.toFixed(2)+" con tarjeta. Precio único para todos los métodos.";
+  }
+  mode.addEventListener("change",()=>{if(mode.checked)net.value=final.value;update();});
+  net.addEventListener("input",update);final.addEventListener("input",update);
+  return {init(value,automatic){mode.checked=automatic;net.value=automatic?value??"":"";final.value=value??"";update();}};
+ }
+ const formPrice=pricing("itemPrice","itemNetPrice","itemFeeMode","itemFeeSummary");
+ const lookupPrice=pricing("lookupPrice","lookupNetPrice","lookupFeeMode","lookupFeeSummary");
  function populateCategories(){
   $("categoryOptions").innerHTML=[...new Set([...(api.categories?.()||[]),...api.items().map(p=>p.categoria)])].map(x=>'<option value="'+esc(x)+'"></option>').join("");
   populateTypes();
@@ -44,7 +61,7 @@ function init(api){
   $("itemId").value=p?.id||draft.id||C.nextId(api.items());$("itemId").readOnly=Boolean(p);
   $("itemReadCode").hidden=Boolean(p||replacingId);$("itemQR").readOnly=Boolean(replacingId);$("itemQR").value=p?.codigoQR||draft.codigoQR||"";$("itemName").value=p?.nombre||draft.nombre||"";
   $("itemCategory").value=p?.categoria||draft.categoria||"";$("itemType").value=p?.tipo||draft.tipo||"";
-  $("itemGender").value=p?.publico||draft.publico||"Unisex";$("itemPrice").value=p?.precio??draft.precio??"";
+  $("itemGender").value=p?.publico||draft.publico||"Unisex";formPrice.init(p?.precio??draft.precio??"",!p&&!draft.priceIsFinal);
   $("itemSizes").value=p?S.sizes(p).join(", "):draft.tallas||"Única";$("itemColors").value=p?S.colors(p).join(", "):draft.colores||"Único";
   $("itemDesc").value=p?.detalle||draft.detalle||"";$("itemMode").value=p?S.hasVariants(p)?"variants":"total":draft.mode||"total";$("itemStock").value=p?S.total(p):draft.stock??0;
   if(p&&S.hasVariants(p))for(const row of p.inventario)rowMemory.set(JSON.stringify([row.talla,row.color]),row.stock);
@@ -148,7 +165,7 @@ function init(api){
   $("scanPendingName").textContent=ref?"Producto identificado por su código":"Código nuevo: "+raw;
   $("scanPendingInfo").textContent=(ref?ref.fuente+". "+(ref.precio!==undefined?"Precio de venta importado; revísalo.":"Indica tu precio de venta."):(reason||"No hay datos de referencia. Completa solo nombre, categoría y precio."))+" · "+qty+" unidades iniciales.";
   populateCategories();
-  $("lookupName").value=ref?.nombre||"";$("lookupCategory").value=ref?.categoria||"";$("lookupPrice").value=ref?.precio??"";
+  $("lookupName").value=ref?.nombre||"";$("lookupCategory").value=ref?.categoria||"";lookupPrice.init(ref?.precio??"",true);
   $("lookupDetail").textContent=ref?.detalle||"";$("lookupDetail").hidden=!ref?.detalle;
   const source=$("lookupSourceLink");source.hidden=!ref?.enlace;if(ref?.enlace)source.href=ref.enlace;
   const web=$("lookupSearchWeb");web.hidden=!/^\d{6,18}$/.test(raw);if(!web.hidden)web.href="https://www.google.com/search?q="+encodeURIComponent(raw);
@@ -159,7 +176,7 @@ function init(api){
  }
  function lookupFields(){
   const {draft,ref,qty}=pending;
-  return {...draft,nombre:$("lookupName").value.trim(),categoria:$("lookupCategory").value.trim(),precio:$("lookupPrice").value,
+  return {...draft,nombre:$("lookupName").value.trim(),categoria:$("lookupCategory").value.trim(),precio:$("lookupPrice").value,priceIsFinal:true,
    tipo:ref?.tipo||"",detalle:ref?.detalle||"",publico:ref?.publico||"Unisex",tallas:ref?.tallas||"Única",colores:ref?.colores||"Único",
    imagen:$("lookupUseImage").checked?ref?.imagen||"":"",mode:"total",stock:qty};
  }
@@ -266,7 +283,7 @@ function init(api){
     const p=C.fromFields({...draft,publico:draft.publico||"Unisex"},[],api.items());
     setPending("create",p,qty);return;
    }
-   if(data){scanner.close();open(null,draft);api.message("Datos del QR cargados. Completa lo que falte y revisa las existencias.");return;}
+   if(data){scanner.close();open(null,{...draft,priceIsFinal:true});api.message("Datos del QR cargados. Completa lo que falte y revisa las existencias.");return;}
    const ref=L.local(raw);
    if(ref){setLookupPending(raw,draft,ref,qty);return;}
    if(api.online&&api.externalLookup!==false&&L.externalEligible(raw)&&window.EMILY_CLOUD?.lookupProduct){searchExternal(raw,draft,qty);return;}

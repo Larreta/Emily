@@ -1,0 +1,16 @@
+.emily-price-box{display:grid;gap:.55rem;padding:12px;border:1px solid #d8d3c9;border-radius:10px;min-width:0;background:#f9f8f5;color:#353b37}
+.emily-price-box label{display:grid;gap:.28rem;min-width:0}
+.emily-price-check{display:flex!important;align-items:center;gap:.55rem;font-size:.87rem;font-weight:600;line-height:1.4}
+.emily-price-check input{width:18px!important;height:18px!important;flex:0 0 18px;accent-color:#4b554f}
+.emily-price-box input[readonly]{background:#e9ebe7!important;color:#303a34}
+.emily-price-box small{font-size:.82rem;line-height:1.45;color:#4a534d}
+.emily-payment-dialog{max-width:min(560px,95vw);width:100%;max-height:90dvh;overflow:auto}
+.emily-payment-body{display:grid;gap:18px;padding:20px}
+.emily-payment-body section{display:grid;gap:10px;padding:15px;border:1px solid #d8d3c9;border-radius:10px}
+.emily-payment-body p{margin:0;line-height:1.45}
+.emily-payment-notice{background:#f7f2e7;border:1px solid #d8c39c;padding:14px;border-radius:10px;color:#4b463d}
+.emily-payment-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;background:#e9ebe7;border-radius:8px;color:#26342d}
+.emily-payment-total strong{font-size:1.25rem}
+.emily-payment-body a.secondary{display:block;text-align:center;text-decoration:none}
+.emily-payment-body [hidden],#paymentTestOpen[hidden]{display:none!important}
+@media(max-width:600px){.emily-price-box{grid-column:1/-1}.emily-payment-body{padding:12px}.emily-payment-body button,.emily-payment-body a{width:100%}}
