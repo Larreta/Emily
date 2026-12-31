@@ -43,3 +43,36 @@ test('un dominio de pruebas o de terceros no acepta credenciales reales',async()
 test('la tienda pública sigue consultando el catálogo sin CAPTCHA',async()=>{
   const a=app({path:'/tienda'});const result=await a.cloud.catalogMeta();assert.equal(result.total,38);assert.equal(a.widgets.length,0);assert.equal(a.calls.length,1);assert.equal(a.calls[0].p,'/rest/v1/rpc/emily_catalog_meta_v1');
 });
+
+// Verify the exact production renderer using an inert DOM model; no real product or stock is modified.
+function inventoryRender(product,split){
+  const source=fs.readFileSync('inventario.js','utf8');new vm.Script(source);
+  const start=source.indexOf(' // Build inventory rows with DOM nodes:');
+  const end=source.indexOf(' document.querySelectorAll(".product-row")',start);
+  assert.ok(start>=0&&end>start);
+  const createElement=tag=>({tag,attrs:{},children:[],className:'',append(...v){this.children.push(...v)},setAttribute(n,v){this.attrs[n]=v;}});
+  const target={children:[],replaceChildren(...children){this.children=children;}};
+  const choices=[{talla:'M',color:'Azul'},{talla:'L',color:'Rojo'}];
+  vm.runInNewContext(source.slice(start,end),{document:{createElement},$:(id)=>{assert.equal(id,'catalog-list');return target},filtered:product?[product]:[],adminLimit:24,S:{total:()=>4,hasVariants:()=>split},C:{choices:()=>choices},inventoryRows:()=>split?choices.map(v=>({...v,stock:2})):[{talla:'Todas',color:'Todos',stock:4}],state:()=> 'in',label:()=> 'Stock: 4',opened:new Set(product?[product.id]:[])});
+  return target.children;
+}
+const descendants=(node)=>[node,...(node.children||[]).filter(x=>typeof x==='object').flatMap(descendants)];
+test('inventario: los nombres y atributos se tratan como texto y conservan sus controles',()=>{
+  const name='Producto <ejemplo> & "texto"';const p={id:'SKU-123',nombre:name,categoria:'Prendas',precio:12.5};
+  const [row]=inventoryRender(p,true),nodes=descendants(row);assert.equal(row.tag,'details');assert.equal(row.open,true);assert.equal(row.attrs['data-id'],p.id);
+  assert.equal(nodes.find(x=>x.tag==='strong').children[0],name);
+  assert.equal(nodes.filter(x=>x.attrs['data-variant-qr']===p.id).length,2);
+  assert.equal(nodes.filter(x=>x.className.startsWith('stock-input')).length,2);
+  assert.equal(nodes.find(x=>x.className.startsWith('stock-input')).attrs.value,'2');
+  assert.equal(nodes.find(x=>x.attrs['data-admin-edit']).attrs['data-admin-edit'],p.id);
+  assert.equal(nodes.filter(x=>x.attrs['data-action']==='sale').length,2);
+  assert.equal(nodes.filter(x=>x.attrs['data-action']==='restock').length,2);
+});
+test('inventario: stock compartido y lista vacía mantienen sus elementos',()=>{
+  const [row]=inventoryRender({id:'SKU-2',nombre:'Prueba',categoria:'Prendas',precio:5},false),nodes=descendants(row);
+  assert.equal(nodes.filter(x=>x.className.startsWith('stock-input')).length,1);
+  assert.equal(nodes.find(x=>x.className.startsWith('stock-input')).attrs.value,'4');
+  assert.equal(nodes.filter(x=>x.attrs['data-variant-qr']==='SKU-2').length,2);
+  assert.ok(nodes.some(x=>x.className==='shared-qr-list'));
+  const [empty]=inventoryRender(null,false);assert.equal(empty.className,'empty');
+});
