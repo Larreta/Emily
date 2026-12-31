@@ -97,22 +97,25 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   return ok?{shipping:shippingGross,total,products,approved}:null;
  }
 
- // Private workstation preferences. Never publish dispatch details in the storefront.
- const key=k=>'emily.dispatch.v1:'+encodeURIComponent($('adminAccount')?.textContent.trim()||'admin')+':'+k;
- function load(k){try{return JSON.parse(localStorage.getItem(key(k)));}catch{return null;}}
- function store(k,data,msg){
-  if(!admin())return;
-  try{localStorage.setItem(key(k),JSON.stringify(data));msg.textContent='Guardado en este navegador.';return true;}
-  catch{msg.textContent='No se pudo guardar. Revisa el almacenamiento del navegador.';}
+ // Read only the current administrator's dispatch settings.
+ const dispatch=async(keys,value)=>window.EMILY_CLOUD.dispatchData(keys,value);
+ async function store(k,data,msg){
+  if(!admin())return false;
+  msg.textContent='Guardando…';
+  try{
+   const result=await dispatch([k],data);
+   if(!Object.hasOwn(result,k))throw Error();
+   msg.textContent='Guardado en tu cuenta de Emily.';return true;
+  }catch{msg.textContent='No se confirmó el guardado. Comprueba la conexión y vuelve a abrir la ficha.';return false;}
  }
  const fields=['shipWeight','shipLength','shipWidth','shipHeight'];
  const packKey=id=>'sku:'+String(id).trim();
  const validPack=a=>Array.isArray(a)&&a.length===4&&a.every((n,i)=>Number.isFinite(n)&&n>0&&n<=(i?1000:10000));
- function suggest(lines){
+ function suggest(lines,values){
   if(!lines?.length)return;
   let grams=0,length=0,width=0,height=0,missing=[];
   for(const line of lines){
-   const a=load(packKey(line.id)),qty=Number(line.qty);
+   const a=values[packKey(line.id)],qty=Number(line.qty);
    if(!validPack(a)||!Number.isSafeInteger(qty)||qty<1){missing.push(line.id);continue;}
    const [kg,l,w,h]=a;
    grams+=Math.round(kg*1000)*qty;length=Math.max(length,l);width=Math.max(width,w);height+=Math.round(h*10)*qty;
@@ -126,26 +129,35 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
  }
  function installDispatch(){
   const panel=document.createElement('section');panel.id='dispatchMeasurements';
-  panel.innerHTML='<h3>Envío por unidad</h3><p class="small-help">Medidas del producto empacado por SKU. Se guardan por separado en este navegador.</p><div class="emily-shipping-fields"></div><button type="button" class="secondary">Guardar medidas</button> <span role="status"></span>';
+  panel.innerHTML='<h3>Envío por unidad</h3><p class="small-help">Medidas del producto empacado por SKU. Guarda las medidas por separado en tu cuenta.</p><div class="emily-shipping-fields"></div><button type="button" class="secondary">Guardar medidas</button> <span role="status"></span>';
   $('editorError').before(panel);
   const note=panel.querySelector('span');
   const inputs=['Peso (kg)','Largo (cm)','Ancho (cm)','Alto (cm)'].map(text=>{
    const label=document.createElement('label'),input=document.createElement('input');
    input.inputMode='decimal';input.maxLength=10;label.textContent=text;label.append(input);panel.querySelector('div').append(label);return input;
   });
-  function restore(){
-   panel.hidden=!admin();note.textContent='';const saved=admin()?load(packKey($('itemId').value)):null;
-   inputs.forEach((el,i)=>el.value=validPack(saved)?saved[i]:'');
+  let revision=0;
+  inputs.forEach(el=>el.oninput=()=>{revision++;note.textContent='Medidas sin guardar.';});
+  async function restore(){
+   const token=++revision,sku=$('itemId').value.trim();
+   panel.hidden=!admin();note.textContent='';inputs.forEach(el=>el.value='');
+   if(!admin()||!$('productEditor').open||!sku)return;
+   const k=packKey(sku);
+   try{
+    const saved=(await dispatch([k]))[k];
+    if(token!==revision||sku!==$('itemId').value.trim())return;
+    inputs.forEach((el,i)=>el.value=validPack(saved)?saved[i]:'');
+   }catch{if(token===revision)note.textContent='No se pudieron consultar las medidas.';}
   }
   new MutationObserver(restore).observe($('productEditor'),{attributes:true,attributeFilter:['open']});
   $('itemId').addEventListener('change',restore);
   panel.querySelector('button').onclick=()=>{
    const sku=$('itemId').value.trim(),a=inputs.map(el=>Number(el.value.trim().replace(',','.')));
    if(!sku||!validPack(a)||a.some((n,i)=>Math.abs(n*(i?10:1000)-Math.round(n*(i?10:1000)))>1e-7||n<(i?0.1:0.001))){note.textContent='Revisa el SKU, el peso en kg (hasta 3 decimales) y las medidas en cm (1 decimal). Usa valores positivos.';return;}
-   store(packKey(sku),a,note);
+   revision++;store(packKey(sku),a,note);
   };
   const box=document.createElement('div');box.className='small-help';
-  box.innerHTML='<button class="secondary" type="button">Recordar esta salida</button> <span role="status">Puedes cambiar la ciudad en cada despacho. Solo en este navegador.</span>';
+  box.innerHTML='<button class="secondary" type="button">Recordar esta salida</button> <span role="status">Puedes cambiar la ciudad en cada despacho. Se guarda en tu cuenta.</span>';
   $('shipOriginCity').closest('label').after(box);
   box.querySelector('button').onclick=()=>{
    const city=$('shipOriginCity').value.trim(),postal=$('shipOriginPostal').value.trim(),msg=box.querySelector('span');
@@ -194,14 +206,14 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
    card.querySelector('.order-detail').append(block);
    const select=block.querySelector('select'),input=block.querySelector('input'),link=block.querySelector('a'),msg=block.querySelector('p');
    const email=card.querySelector('.order-contact a')?.textContent.trim();
-   const old=load(k);let version=0;
-   function reset(){version++;link.hidden=true;link.removeAttribute('href');msg.textContent='Solo en este navegador. El correo se revisa antes de enviar.';}
+   let version=0;
+   function reset(){version++;link.hidden=true;link.removeAttribute('href');msg.textContent='Guardado por cuenta. El correo se revisa antes de enviar.';}
    async function show(carrier,guide){
     const current=++version;
     if(email&&/^[^@\s?&#]+@[^@\s?&#]+$/.test(email)){
      link.href='mailto:'+encodeURIComponent(email).replace('%40','@')+'?subject='+encodeURIComponent('Emily · Envío '+ref)+'&body='+encodeURIComponent('Tu pedido '+ref+' ya salió con '+providers[carrier].name+'. Tu número de guía es '+guide+'. Gracias por comprar en Emily.');link.hidden=false;
     }
-    msg.textContent='Guía guardada en este navegador. Rastreo automático pendiente de conexión.';
+    msg.textContent='Guía guardada en tu cuenta. Rastreo automático pendiente de conexión.';
     if(!window.EMILY_LOGISTICS?.track)return;
     try{
      const result=await window.EMILY_LOGISTICS.track({carrier,guide});
@@ -210,13 +222,19 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
     }catch{if(current===version)msg.textContent='No se pudo actualizar el seguimiento.';}
    }
    select.onchange=input.oninput=reset;reset();
-   if(['dhl','servientrega'].includes(old?.carrier)&&/^[A-Za-z0-9-]{4,48}$/.test(old.guide)){
+   const initial=version;
+   dispatch([k]).then(values=>{
+    if(initial!==version||!block.isConnected)return;
+    const old=values[k];
+    if(['dhl','servientrega'].includes(old?.carrier)&&/^[A-Za-z0-9-]{4,48}$/.test(old.guide)){
     select.value=old.carrier;input.value=old.guide;show(old.carrier,old.guide);
    }
-   block.querySelector('button').onclick=()=>{
+   }).catch(()=>{if(version===initial)msg.textContent='No se pudo consultar la guía.';});
+   block.querySelector('button').onclick=async()=>{
     const carrier=select.value,guide=input.value.trim();
     if(!admin()||!/^[A-Za-z0-9-]{4,48}$/.test(guide)){msg.textContent='Revisa la guía. Usa letras, números o guiones.';return;}
-    if(store(k,{carrier,guide},msg))show(carrier,guide);
+    const current=++version;
+    if(await store(k,{carrier,guide},msg)&&current===version)show(carrier,guide);
    };
   }
  }
@@ -235,9 +253,20 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   $("shipProvider").value=dest.country==="EC"?"servientrega":"dhl";
   $("shipCarrier").value=providers[$("shipProvider").value].name;
   const q=target?.quote;
-  const origin=load('origin');
-  if(!q&&origin?.city){$('shipOriginCity').value=origin.city;$('shipOriginPostal').value=origin.postal||'';}
-  if(!q)suggest(order?.lines);
+  if(!q&&window.EMILY_CLOUD.dispatchData){
+   const opened=target,form=$('shippingForm');let edited=false;
+   const touch=()=>{edited=true;};
+   form.addEventListener('input',touch);
+   $('shippingDialog').addEventListener('close',touch,{once:true});
+   const keys=['origin',...new Set((order?.lines||[]).map(line=>packKey(line.id)))];
+   dispatch(keys).then(values=>{
+    if(edited||target!==opened||!$('shippingDialog').open)return;
+    const origin=values.origin;
+    if(origin?.city){$('shipOriginCity').value=origin.city;$('shipOriginPostal').value=origin.postal||'';}
+    suggest(order?.lines,values);update();
+   }).catch(()=>{if(!edited&&target===opened)$('shipPackageStatus').textContent='No se pudieron cargar los datos. Verifica el origen y el paquete manualmente.';})
+   .finally(()=>{form.removeEventListener('input',touch);$('shippingDialog').removeEventListener('close',touch);});
+  }
   if(q?.currency==="USD"){
    if(shipping().name(q.origin_country))$("shipOriginCountry").value=q.origin_country;
    if(shipping().name(q.destination_country))$("shipDestCountry").value=q.destination_country;
