@@ -64,11 +64,13 @@ window.EMILY_CLOUD=(()=>{
     captchaLoading=new Promise((resolve,reject)=>{
       let script,timer,settled=false;
       const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error){script?.remove();reject(error);}else resolve(window.turnstile);};
-      const ready=()=>{const api=window.turnstile;if(!api||typeof api.render!=="function")return finish(Error("No se pudo cargar la verificación de seguridad. Reintenta."));if(typeof api.ready==="function")api.ready(()=>finish());else finish();};
+      const loaded=()=>{const api=window.turnstile;if(!api||typeof api.render!=="function")return finish(Error("No se pudo cargar la verificación de seguridad. Reintenta."));finish();};
       timer=setTimeout(()=>finish(Error("La verificación de seguridad tardó demasiado. Comprueba tu conexión.")),20000);
-      if(window.turnstile){ready();return;}
-      script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.async=true;
-      script.onload=ready;script.onerror=()=>finish(Error("No se pudo conectar con la verificación de seguridad. Reintenta."));document.head.append(script);
+      if(window.turnstile&&typeof window.turnstile.render==="function"){loaded();return;}
+      // Turnstile's explicit onload callback supports async loading; turnstile.ready() does not.
+      window.emilyTurnstileOnload=loaded;
+      script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=emilyTurnstileOnload";script.async=true;
+      script.onerror=()=>finish(Error("No se pudo conectar con la verificación de seguridad. Reintenta."));document.head.append(script);
     }).catch(error=>{captchaLoading=null;throw error;});
     return captchaLoading;
   }
