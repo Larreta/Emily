@@ -22,6 +22,8 @@ window.EMILY_CLOUD=(()=>{
       const code=data.error_code||data.code;
       const messages={
         invalid_credentials:"Correo o contraseña incorrectos. Si olvidaste tu contraseña, recupera tu acceso.",
+        captcha_failed:"No se pudo validar la verificación de seguridad. Inténtalo nuevamente.",
+        captcha_verification_failed:"No se pudo validar la verificación de seguridad. Inténtalo nuevamente.",
         email_not_confirmed:"El correo todavía no está confirmado.",
         otp_expired:"El código es incorrecto o ha caducado. Solicita uno nuevo.",
         over_email_send_rate_limit:"Se alcanzó el límite de correos. Espera antes de solicitar otro.",
@@ -46,9 +48,57 @@ window.EMILY_CLOUD=(()=>{
     if(res.status===204)return null;
     try{return await res.json();}catch{return null;}
   }
+  // Security only: one fresh Turnstile response per Auth request. No secret is stored in this file.
+  const captchaSiteKey="0x4AAAAAAHKmpRl4sqtYMJ98";
+  let captchaLoading=null,captchaBusy=false;
+  function officialAuthPage(){
+    try{
+      const site=new URL(window.TIENDA.urlTiendaPublica),root=site.pathname.endsWith("/")?site.pathname:site.pathname+"/";
+      return site.protocol==="https:"&&location.origin===site.origin&&location.protocol==="https:"&&["admin","admin.html","recuperar","recuperar.html","activar-empleado","activar-empleado.html"].some(p=>location.pathname===root+p);
+    }catch{return false;}
+  }
+  function loadCaptcha(){
+    if(captchaLoading)return captchaLoading;
+    captchaLoading=new Promise((resolve,reject)=>{
+      let script,timer,settled=false;
+      const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error){script?.remove();reject(error);}else resolve(window.turnstile);};
+      const ready=()=>{const api=window.turnstile;if(!api||typeof api.render!=="function")return finish(Error("No se pudo cargar la verificación de seguridad. Reintenta."));if(typeof api.ready==="function")api.ready(()=>finish());else finish();};
+      timer=setTimeout(()=>finish(Error("La verificación de seguridad tardó demasiado. Comprueba tu conexión.")),20000);
+      if(window.turnstile){ready();return;}
+      script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.async=true;
+      script.onload=ready;script.onerror=()=>finish(Error("No se pudo conectar con la verificación de seguridad. Reintenta."));document.head.append(script);
+    }).catch(error=>{captchaLoading=null;throw error;});
+    return captchaLoading;
+  }
+  async function protectAuth(body){
+    if(!officialAuthPage())throw Error("La verificación de seguridad solo funciona en la página oficial de Emily. Abre https://emily-cor.pages.dev/recuperar para recuperar tu cuenta.");
+    if(captchaBusy)throw Error("Ya se está realizando una verificación de seguridad.");
+    captchaBusy=true;
+    try{
+      const api=await loadCaptcha();
+      const token=await new Promise((resolve,reject)=>{
+        const overlay=document.createElement("div"),panel=document.createElement("section"),title=document.createElement("h2"),hint=document.createElement("p"),mount=document.createElement("div"),cancel=document.createElement("button");
+        overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Verificación de seguridad");
+        Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"2147483647",background:"rgba(0,0,0,.55)",display:"grid",placeItems:"center",padding:"12px",overflow:"auto"});
+        Object.assign(panel.style,{background:"#fff",color:"#222",padding:"16px",borderRadius:"12px",width:"min(100%, 360px)",boxSizing:"border-box",font:"16px system-ui,sans-serif"});
+        title.textContent="Verificación de seguridad";title.style.fontSize="18px";hint.textContent="Confirma que no eres un robot si se te solicita.";hint.setAttribute("role","status");cancel.type="button";cancel.textContent="Cancelar";cancel.style.marginTop="12px";
+        panel.append(title,hint,mount,cancel);overlay.append(panel);document.body.append(overlay);cancel.focus();
+        let widget=null,timer,settled=false;
+        const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);try{if(widget!==null)api.remove(widget);}catch{}overlay.remove();if(error)reject(error);else resolve(value);};
+        const fail=()=>finish(Error("No se completó la verificación de seguridad. Vuelve a intentarlo."));
+        cancel.addEventListener("click",()=>finish(Error("Verificación cancelada. Puedes intentarlo otra vez.")));
+        timer=setTimeout(()=>finish(Error("La verificación caducó. Vuelve a intentarlo.")),180000);
+        try{
+          widget=api.render(mount,{sitekey:captchaSiteKey,language:"es",size:"flexible",retry:"never","refresh-expired":"never","refresh-timeout":"never",callback:value=>{if(typeof value!=="string"||!value||value.length>2048){fail();return;}finish(null,value);},"error-callback":()=>{fail();return true;},"expired-callback":fail,"timeout-callback":fail});
+          if(settled&&widget!==null)try{api.remove(widget);}catch{}
+        }catch{fail();}
+      });
+      return {...body,gotrue_meta_security:{captcha_token:token}};
+    }finally{captchaBusy=false;}
+  }
   async function signIn(email,password){
     session=null;
-    const data=await request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});
+    const data=await request("/auth/v1/token?grant_type=password",{method:"POST",body:await protectAuth({email,password})});
     if(!data?.access_token||!data.user?.id)throw Error("No se pudo iniciar sesión.");
     session={token:data.access_token,expires:Date.now()+Number(data.expires_in||3600)*1000,email:data.user.email||email,userId:data.user.id};
     try{
@@ -59,7 +109,7 @@ window.EMILY_CLOUD=(()=>{
     }catch(err){await signOut();throw err;}
   }
   async function sendRecovery(email){
-    await request("/auth/v1/recover",{method:"POST",body:{email}});
+    await request("/auth/v1/recover",{method:"POST",body:await protectAuth({email})});
   }
   async function verifyRecovery(email,token){
     session=null;
@@ -72,7 +122,7 @@ window.EMILY_CLOUD=(()=>{
       if(link.origin!==url||link.username||link.password||link.pathname!=="/auth/v1/verify"||link.searchParams.get("type")!=="recovery"||!hash||!/^[A-Za-z0-9_-]{20,256}$/.test(hash))throw Error("El enlace no corresponde a la recuperación de este proyecto de Supabase.");
       verification={token_hash:hash,type:"recovery"};
     }
-    const data=await request("/auth/v1/verify",{method:"POST",body:verification});
+    const data=await request("/auth/v1/verify",{method:"POST",body:await protectAuth(verification)});
     if(!data?.access_token||!data.user?.id||String(data.user.email||"").toLowerCase()!==email.toLowerCase())throw Error("No se pudo verificar el código.");
     session={token:data.access_token,expires:Date.now()+Number(data.expires_in||3600)*1000,email:data.user.email,userId:data.user.id,recovery:true};
     try{
@@ -310,5 +360,5 @@ window.EMILY_CLOUD=(()=>{
   const paymentReconcile=(clientTransactionId,id)=>request("/functions/v1/emily-payphone-payments",{method:"POST",auth:true,body:{action:"reconcile",clientTransactionId,id}});
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {cardPaymentStatus,pricePolicy,priceSchedule,saveShippingQuote,paymentTestPrepare,paymentHistory,paymentPrepareOrder,paymentReconcile,catalogState:state,adminMeta,adminPage,adminLookup,publishPatch,catalogMeta,catalogPage,catalogItems,galleryCovers,galleryGet,galleryURL,gallerySave,galleryUpload,galleryDelete,resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posFindCustomer,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,trackOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {cardPaymentStatus,pricePolicy,priceSchedule,saveShippingQuote,paymentTestPrepare,paymentHistory,paymentPrepareOrder,paymentReconcile,catalogState:state,adminMeta,adminPage,adminLookup,publishPatch,catalogMeta,catalogPage,catalogItems,galleryCovers,galleryGet,galleryURL,gallerySave,galleryUpload,galleryDelete,resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posFindCustomer,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,trackOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,protectAuth,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();
