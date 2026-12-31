@@ -31,6 +31,15 @@
       controller=window.EMILY_INIT_INVENTORY({online:true,version:data.version,demo:data.initialized?data.demo:true,publish:cloud.publish,role:account.role,meta:data,page});
       window.STORE_ROLES.apply(account.role);
       $("adminAccount").textContent="Sesión de "+account.email+" · "+window.STORE_ROLES.label(account.role);
+      const securityButton=document.createElement("button"),securityStatus=document.createElement("span");
+      securityButton.type="button";securityButton.className="secondary";securityButton.textContent="Verificación en dos pasos";securityStatus.setAttribute("role","status");securityStatus.style.display="block";
+      $("adminAccount").parentElement.append(document.createElement("br"),securityButton,securityStatus);
+      securityButton.addEventListener("click",async()=>{
+        if(!window.confirm("Para activar la verificación en dos pasos necesitarás una aplicación de autenticación en tu teléfono. No pierdas acceso a ella. ¿Continuar?"))return;
+        securityButton.disabled=true;securityStatus.textContent="Preparando autenticador…";
+        try{const result=await cloud.enrollMfa();securityStatus.textContent=result.already?"Tu cuenta ya tiene verificación en dos pasos.":"Verificación en dos pasos activada correctamente.";securityButton.textContent="Verificación en dos pasos activa";}
+        catch(e){securityStatus.textContent=e.message||"No se pudo completar la configuración. Reintenta.";securityButton.disabled=false;}
+      });
       $("loginPanel").hidden=true;$("adminMain").hidden=false;$("logoutAdmin").hidden=false;
       // No browser-stored password or access token; the session ends on reload.
       setTimeout(()=>{
