@@ -27,6 +27,7 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   if(initialized)return true;
   const dialog=$("shippingDialog"),button=$("shippingOpen");if(!dialog||!button||!shipping()||!prices())return false;
   initialized=true;
+  try{installDispatch();}catch(error){console.warn('No se pudo preparar el despacho',error);}
   shipping().fill($("shipOriginCountry"));shipping().fill($("shipDestCountry"));
   const sync=()=>{button.hidden=!admin()||$("adminMain").hidden;};
   new MutationObserver(sync).observe($("adminMain"),{attributes:true,attributeFilter:["hidden"]});sync();
@@ -95,6 +96,130 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   $("shipRoute").textContent=cross?(exportRoute?"Exportación ecuatoriana · confirma la ruta y documentación antes de habilitar el cobro.":"Envío internacional desde otro país · solo cotización por correo, sin cobro automático."):(domestic?"Ecuador · ingresa el costo neto antes de IVA; el precio incluye las tarifas vigentes.":"Envío nacional · confirma cobertura y costo de transporte.");
   return ok?{shipping:shippingGross,total,products,approved}:null;
  }
+
+ // Private workstation preferences. Never publish dispatch details in the storefront.
+ const key=k=>'emily.dispatch.v1:'+encodeURIComponent($('adminAccount')?.textContent.trim()||'admin')+':'+k;
+ function load(k){try{return JSON.parse(localStorage.getItem(key(k)));}catch{return null;}}
+ function store(k,data,msg){
+  if(!admin())return;
+  try{localStorage.setItem(key(k),JSON.stringify(data));msg.textContent='Guardado en este navegador.';return true;}
+  catch{msg.textContent='No se pudo guardar. Revisa el almacenamiento del navegador.';}
+ }
+ const fields=['shipWeight','shipLength','shipWidth','shipHeight'];
+ const packKey=id=>'sku:'+String(id).trim();
+ const validPack=a=>Array.isArray(a)&&a.length===4&&a.every((n,i)=>Number.isFinite(n)&&n>0&&n<=(i?1000:10000));
+ function suggest(lines){
+  if(!lines?.length)return;
+  let grams=0,length=0,width=0,height=0,missing=[];
+  for(const line of lines){
+   const a=load(packKey(line.id)),qty=Number(line.qty);
+   if(!validPack(a)||!Number.isSafeInteger(qty)||qty<1){missing.push(line.id);continue;}
+   const [kg,l,w,h]=a;
+   grams+=Math.round(kg*1000)*qty;length=Math.max(length,l);width=Math.max(width,w);height+=Math.round(h*10)*qty;
+  }
+  const result=[Math.ceil(grams/10)/100,length,width,height/10];
+  const msg=$('shipPackageStatus');
+  if(missing.length){msg.textContent='Completa las medidas o revisa cantidades de '+missing.join(', ')+'. Ingresa el paquete final manualmente.';return;}
+  if(!validPack(result)){msg.textContent='Revisa si necesitas varios bultos.';return;}
+  fields.forEach((id,i)=>$(id).value=result[i]);
+  msg.textContent='Estimación con unidades apiladas. Verifica peso y medidas con el embalaje final.';
+ }
+ function installDispatch(){
+  const panel=document.createElement('section');panel.id='dispatchMeasurements';
+  panel.innerHTML='<h3>Envío por unidad</h3><p class="small-help">Medidas del producto empacado por SKU. Se guardan por separado en este navegador.</p><div class="emily-shipping-fields"></div><button type="button" class="secondary">Guardar medidas</button> <span role="status"></span>';
+  $('editorError').before(panel);
+  const note=panel.querySelector('span');
+  const inputs=['Peso (kg)','Largo (cm)','Ancho (cm)','Alto (cm)'].map(text=>{
+   const label=document.createElement('label'),input=document.createElement('input');
+   input.inputMode='decimal';input.maxLength=10;label.textContent=text;label.append(input);panel.querySelector('div').append(label);return input;
+  });
+  function restore(){
+   panel.hidden=!admin();note.textContent='';const saved=admin()?load(packKey($('itemId').value)):null;
+   inputs.forEach((el,i)=>el.value=validPack(saved)?saved[i]:'');
+  }
+  new MutationObserver(restore).observe($('productEditor'),{attributes:true,attributeFilter:['open']});
+  $('itemId').addEventListener('change',restore);
+  panel.querySelector('button').onclick=()=>{
+   const sku=$('itemId').value.trim(),a=inputs.map(el=>Number(el.value.trim().replace(',','.')));
+   if(!sku||!validPack(a)||a.some((n,i)=>Math.abs(n*(i?10:1000)-Math.round(n*(i?10:1000)))>1e-7||n<(i?0.1:0.001))){note.textContent='Revisa el SKU, el peso en kg (hasta 3 decimales) y las medidas en cm (1 decimal). Usa valores positivos.';return;}
+   store(packKey(sku),a,note);
+  };
+  const box=document.createElement('div');box.className='small-help';
+  box.innerHTML='<button class="secondary" type="button">Recordar esta salida</button> <span role="status">Puedes cambiar la ciudad en cada despacho. Solo en este navegador.</span>';
+  $('shipOriginCity').closest('label').after(box);
+  box.querySelector('button').onclick=()=>{
+   const city=$('shipOriginCity').value.trim(),postal=$('shipOriginPostal').value.trim(),msg=box.querySelector('span');
+   if(!city||$('shipOriginCountry').value!=='EC'||(postal&&!/^\d{6}$/.test(postal))){msg.textContent='Indica una ciudad de Ecuador y, si corresponde, un código postal de 6 dígitos.';return;}
+   store('origin',{city,postal},msg);
+  };
+  $('shipOriginCity').addEventListener('input',()=>$('shipOriginPostal').value='');
+  const routeIds=['shipOriginCountry','shipOriginCity','shipOriginPostal','shipDestCountry','shipDestCity','shipDestPostal','shipProvider',...fields];
+  const route=()=>routeIds.map(id=>$(id).value.trim());
+  $('shippingForm').addEventListener('input',e=>{
+   if(!routeIds.includes(e.target.id))return;
+   $('shipCost').value='';$('shipExportApprove').checked=false;$('shipExportRef').value='';
+   if(e.target.id==='shipDestCountry'){
+    const carrier=$('shipDestCountry').value==='EC'?'servientrega':'dhl';
+    $('shipProvider').value=carrier;$('shipCarrier').value=providers[carrier].name;
+   }
+   $('shipPackageStatus').textContent='Ruta o paquete actualizado. Verifica la nueva tarifa.';
+  },true);
+  // Optional authenticated server adapter. Never embed carrier credentials here.
+  const rate=document.createElement('button');rate.type='button';rate.className='secondary';rate.textContent='Consultar tarifa en línea';
+  $('shipCopyPackage').after(rate);
+  $('shippingDialog').addEventListener('toggle',()=>rate.hidden=!window.EMILY_LOGISTICS?.quote);
+  rate.hidden=!window.EMILY_LOGISTICS?.quote;
+  rate.onclick=async()=>{
+   const values=route(),[origin,city,postal,country,destination,zip,carrier,...dims]=values,order=target;
+   const msg=$('shipPackageStatus');
+   if(!admin()||origin!=='EC'||!city||!country||!destination||carrier!==(country==='EC'?'servientrega':'dhl')||!validPack(dims.map(Number))||fields.some(id=>!$(id).validity.valid)){msg.textContent='Verifica la ruta, el transportista y el paquete.';return;}
+   rate.disabled=true;$('shipCost').value='';update();
+   try{
+    const r=await window.EMILY_LOGISTICS.quote({origin:{country:origin,city,postal},destination:{country,city:destination,postal:zip},carrier,kg:+dims[0],cm:dims.slice(1).map(Number)});
+    if(!admin()||target!==order||!$('shippingDialog').open||JSON.stringify(values)!==JSON.stringify(route()))return;
+    if(r.carrier!==carrier||r.currency!=='USD'||!Number.isSafeInteger(r.cents)||r.cents<=0||!(Date.parse(r.expires_at)>Date.now()))throw Error();
+    $('shipCost').value=(r.cents/100).toFixed(2);update();msg.textContent='Tarifa recibida. Verifica antes de guardar.';
+   }catch{msg.textContent='Sin tarifa verificada. Consulta al transportista.';}finally{rate.disabled=false;}
+  };
+  new MutationObserver(addTracking).observe($('ordersList'),{childList:true});addTracking();
+ }
+
+ function addTracking(){
+  if(!admin())return;
+  for(const card of $('ordersList').querySelectorAll('details.order-card[data-id]')){
+   if(!card.querySelector('.order-shipped')||card.querySelector('.dispatch-guide')||card.querySelector('.order-shipped').textContent.includes('Prueba'))continue;
+   const id=card.dataset.id,ref='PED-'+id.padStart(6,'0'),k='guide:'+id+':'+card.querySelector('summary div span').textContent.split(' · ').slice(1).join(' · ');
+   const block=document.createElement('section');block.className='dispatch-guide';
+   block.innerHTML='<h3>Seguimiento del envío</h3><div class="emily-shipping-fields"><label>Empresa<select><option value="servientrega">Servientrega</option><option value="dhl">DHL Express</option></select></label><label>Número de guía<input maxlength="48" autocomplete="off"></label></div><button type="button" class="secondary">Guardar guía</button> <a hidden>Preparar correo</a><p role="status" class="small-help"></p>';
+   card.querySelector('.order-detail').append(block);
+   const select=block.querySelector('select'),input=block.querySelector('input'),link=block.querySelector('a'),msg=block.querySelector('p');
+   const email=card.querySelector('.order-contact a')?.textContent.trim();
+   const old=load(k);let version=0;
+   function reset(){version++;link.hidden=true;link.removeAttribute('href');msg.textContent='Solo en este navegador. El correo se revisa antes de enviar.';}
+   async function show(carrier,guide){
+    const current=++version;
+    if(email&&/^[^@\s?&#]+@[^@\s?&#]+$/.test(email)){
+     link.href='mailto:'+encodeURIComponent(email).replace('%40','@')+'?subject='+encodeURIComponent('Emily · Envío '+ref)+'&body='+encodeURIComponent('Tu pedido '+ref+' ya salió con '+providers[carrier].name+'. Tu número de guía es '+guide+'. Gracias por comprar en Emily.');link.hidden=false;
+    }
+    msg.textContent='Guía guardada en este navegador. Rastreo automático pendiente de conexión.';
+    if(!window.EMILY_LOGISTICS?.track)return;
+    try{
+     const result=await window.EMILY_LOGISTICS.track({carrier,guide});
+     if(!result?.status||result.guide!==guide||result.carrier!==carrier)throw Error();
+     if(current===version&&admin())msg.textContent='Estado informado por el transportista: '+result.status;
+    }catch{if(current===version)msg.textContent='No se pudo actualizar el seguimiento.';}
+   }
+   select.onchange=input.oninput=reset;reset();
+   if(['dhl','servientrega'].includes(old?.carrier)&&/^[A-Za-z0-9-]{4,48}$/.test(old.guide)){
+    select.value=old.carrier;input.value=old.guide;show(old.carrier,old.guide);
+   }
+   block.querySelector('button').onclick=()=>{
+    const carrier=select.value,guide=input.value.trim();
+    if(!admin()||!/^[A-Za-z0-9-]{4,48}$/.test(guide)){msg.textContent='Revisa la guía. Usa letras, números o guiones.';return;}
+    if(store(k,{carrier,guide},msg))show(carrier,guide);
+   };
+  }
+ }
  function open(order=null){
   if(!ready()||!admin())return;
   target=order?{id:order.id,ref:"PED-"+String(order.id).padStart(6,"0"),quote:order.customer?.shipping_quote}:null;
@@ -103,13 +228,16 @@ window.EMILY_SHIPPING_ADMIN=(()=>{
   $("shipProducts").value=order?Number(order.total).toFixed(2):"";
   const dest=shipping().destination(order?.customer?.city||"");
   $("shipOriginCountry").value="EC";$("shipDestCountry").value=dest.country;$("shipDestCity").value=dest.city;
-  $("shippingOrderLabel").textContent=target?target.ref+" · El importe de productos está tomado del pedido.":"Cotiza desde cualquier país de origen.";
+  $("shippingOrderLabel").textContent=target?target.ref+" · El importe de productos está tomado del pedido.":"Elige la ciudad de salida en Ecuador.";
   $("shipDuties").selectedIndex=0;
   $("shipPackageStatus").textContent="";
   const postal=String(order?.customer?.address||"").match(/ · CP ([^·]+)$/);if(postal)$("shipDestPostal").value=postal[1].trim();
   $("shipProvider").value=dest.country==="EC"?"servientrega":"dhl";
   $("shipCarrier").value=providers[$("shipProvider").value].name;
   const q=target?.quote;
+  const origin=load('origin');
+  if(!q&&origin?.city){$('shipOriginCity').value=origin.city;$('shipOriginPostal').value=origin.postal||'';}
+  if(!q)suggest(order?.lines);
   if(q?.currency==="USD"){
    if(shipping().name(q.origin_country))$("shipOriginCountry").value=q.origin_country;
    if(shipping().name(q.destination_country))$("shipDestCountry").value=q.destination_country;
