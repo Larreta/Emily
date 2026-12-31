@@ -31,7 +31,7 @@
   const email=$("inviteEmail").value.trim().toLowerCase(),token=$("inviteCode").value.trim();
   if(!/^\d{6,10}$/.test(token))throw Error("Introduce el código numérico de la invitación.");
   message("Confirmando correo…");
-  const data=await request("/auth/v1/verify","POST",{email,token,type:"invite"});
+  const data=await request("/auth/v1/verify","POST",await window.EMILY_CLOUD.protectAuth({email,token,type:"invite"}));
   if(!data?.access_token||!data.user?.id||String(data.user.email||"").toLowerCase()!==email)throw Error("No se pudo confirmar tu cuenta.");
   session={token:data.access_token,id:data.user.id,expires:Date.now()+Number(data.expires_in||3600)*1000};$("inviteCode").value="";
   await staffRole();stage=1;intro.textContent="Correo confirmado. Elige una contraseña que solo tú conozcas.";message("");
