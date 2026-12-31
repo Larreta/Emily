@@ -23,6 +23,8 @@ window.EMILY_CLOUD=(()=>{
       const messages={
         invalid_credentials:"Correo o contraseña incorrectos. Si olvidaste tu contraseña, recupera tu acceso.",
         captcha_failed:"No se pudo validar la verificación de seguridad. Inténtalo nuevamente.",
+        mfa_verification_failed:"Código del autenticador incorrecto o caducado. Vuelve a intentarlo.",
+        mfa_challenge_expired:"El desafío caducó. Introduce un código nuevo.",
         captcha_verification_failed:"No se pudo validar la verificación de seguridad. Inténtalo nuevamente.",
         email_not_confirmed:"El correo todavía no está confirmado.",
         otp_expired:"El código es incorrecto o ha caducado. Solicita uno nuevo.",
@@ -89,12 +91,73 @@ window.EMILY_CLOUD=(()=>{
         cancel.addEventListener("click",()=>finish(Error("Verificación cancelada. Puedes intentarlo otra vez.")));
         timer=setTimeout(()=>finish(Error("La verificación caducó. Vuelve a intentarlo.")),180000);
         try{
-          widget=api.render(mount,{sitekey:captchaSiteKey,language:"es",size:"flexible",retry:"never","refresh-expired":"never","refresh-timeout":"never",callback:value=>{if(typeof value!=="string"||!value||value.length>2048){fail();return;}finish(null,value);},"error-callback":()=>{fail();return true;},"expired-callback":fail,"timeout-callback":fail});
+          widget=api.render(mount,{sitekey:captchaSiteKey,language:"es",size:window.innerWidth<380?"compact":"flexible",retry:"never","refresh-expired":"never","refresh-timeout":"never",callback:value=>{if(typeof value!=="string"||!value||value.length>2048){fail();return;}finish(null,value);},"error-callback":()=>{fail();return true;},"expired-callback":fail,"timeout-callback":fail});
           if(settled&&widget!==null)try{api.remove(widget);}catch{}
         }catch{fail();}
       });
       return {...body,gotrue_meta_security:{captcha_token:token}};
     }finally{captchaBusy=false;}
+  }
+  // MFA: enrollment is optional until the owner verifies a factor; verified accounts must complete AAL2.
+  const factorIdOk=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  async function mfaFactors(user){
+    if(!session)throw Error("Inicia sesión antes de configurar la verificación en dos pasos.");
+    const profile=Array.isArray(user?.factors)?user:await request("/auth/v1/user",{auth:true});
+    if(profile?.id!==session.userId)throw Error("No se pudo confirmar la seguridad de la cuenta.");
+    return Array.isArray(profile.factors)?profile.factors:[];
+  }
+  function tokenIsAal2(token){try{const part=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");const claims=JSON.parse(atob(part));return claims.sub===session?.userId&&claims.aal==="aal2";}catch{return false;}}
+  async function verifyTotp(id,code){
+    if(!factorIdOk(id)||!/^\d{6}$/.test(code))throw Error("Introduce el código de seis dígitos de tu autenticador.");
+    const path="/auth/v1/factors/"+id;
+    const challenge=await request(path+"/challenge",{method:"POST",auth:true,body:{}});
+    if(!factorIdOk(challenge?.id))throw Error("No se pudo iniciar la verificación. Intenta otra vez.");
+    const data=await request(path+"/verify",{method:"POST",auth:true,body:{challenge_id:challenge.id,code}});
+    if(!data?.access_token||!tokenIsAal2(data.access_token))throw Error("No se pudo confirmar la sesión protegida.");
+    session.token=data.access_token;session.expires=Date.now()+Number(data.expires_in||3600)*1000;
+  }
+  function totpPrompt(factors,setup=null){
+    return new Promise((resolve,reject)=>{
+      const overlay=document.createElement("div"),panel=document.createElement("section"),heading=document.createElement("h2"),info=document.createElement("p"),form=document.createElement("form"),input=document.createElement("input"),submit=document.createElement("button"),cancel=document.createElement("button"),message=document.createElement("p");
+      overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Verificación en dos pasos");
+      Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"2147483647",background:"rgba(0,0,0,.55)",display:"grid",placeItems:"center",padding:"12px",overflow:"auto"});
+      Object.assign(panel.style,{background:"#fff",color:"#222",padding:"16px",borderRadius:"12px",width:"min(100%, 360px)",maxHeight:"90vh",overflow:"auto",boxSizing:"border-box",font:"16px system-ui,sans-serif"});
+      heading.textContent=setup?"Activar verificación en dos pasos":"Confirma tu identidad";heading.style.fontSize="18px";info.textContent=setup?"Escanea el QR o agrega la clave manualmente en tu aplicación de autenticación. Guarda el acceso al autenticador de forma segura antes de continuar.":"Abre tu aplicación de autenticación e introduce el código de seis dígitos.";panel.append(heading,info);
+      if(setup){
+        const img=document.createElement("img"),keyLine=document.createElement("p"),qr=String(setup.qr_code||"");
+        if(qr.startsWith("<svg"))img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(qr);
+        else if(qr.startsWith("data:image/svg+xml"))img.src=qr;
+        if(img.getAttribute("src")){img.alt="QR privado de configuración del autenticador";img.style.maxWidth="100%";img.style.width="180px";panel.append(img);}
+        keyLine.textContent="Clave privada de configuración: "+String(setup.secret||"");keyLine.style.overflowWrap="anywhere";panel.append(keyLine);
+      }
+      const selector=document.createElement("select");selector.setAttribute("aria-label","Autenticador");
+      for(const f of factors){const option=document.createElement("option");option.value=f.id;option.textContent=f.friendly_name||"Autenticador";selector.append(option);}
+      if(factors.length>1)form.append(selector);
+      input.type="text";input.inputMode="numeric";input.autocomplete="one-time-code";input.maxLength=6;input.pattern="[0-9]{6}";input.required=true;input.setAttribute("aria-label","Código de seis dígitos");input.placeholder="000000";input.style.width="100%";
+      submit.type="submit";submit.textContent="Verificar";cancel.type="button";cancel.textContent="Cancelar";message.setAttribute("role","status");message.style.color="#9b3025";
+      form.append(input,submit,cancel,message);panel.append(form);overlay.append(panel);document.body.append(overlay);input.focus();
+      let busy=false,closed=false;
+      const close=(error)=>{if(closed)return;closed=true;input.value="";overlay.remove();if(error)reject(error);else resolve();};
+      cancel.addEventListener("click",()=>{if(!busy)close(Error("Verificación en dos pasos cancelada."));});
+      form.addEventListener("submit",async e=>{e.preventDefault();if(busy||closed)return;const code=input.value.trim();if(!/^\d{6}$/.test(code)){message.textContent="Introduce seis dígitos.";return;}busy=true;submit.disabled=cancel.disabled=input.disabled=true;message.textContent="";try{await verifyTotp(factors.length>1?selector.value:factors[0].id,code);close();}catch(err){message.textContent=err.message||"Código incorrecto o caducado. Reintenta.";input.value="";}finally{busy=false;submit.disabled=cancel.disabled=input.disabled=false;if(!closed)input.focus();}});
+    });
+  }
+  async function requireMfa(user){
+    const verified=(await mfaFactors(user)).filter(f=>f.status==="verified");
+    if(!verified.length||tokenIsAal2(session.token))return;
+    const totp=verified.filter(f=>f.factor_type==="totp"&&factorIdOk(f.id));
+    if(!totp.length)throw Error("Tu cuenta requiere un método de verificación que no está disponible en Emily. Contacta al administrador.");
+    await totpPrompt(totp);
+  }
+  async function enrollMfa(){
+    if(!session?.role||session.recovery)throw Error("Inicia sesión normalmente para activar la verificación en dos pasos.");
+    const factors=await mfaFactors();
+    if(factors.some(f=>f.status==="verified"))return {enabled:true,already:true};
+    const factor=await request("/auth/v1/factors",{method:"POST",auth:true,body:{factor_type:"totp",friendly_name:"Emily "+Date.now(),issuer:"Emily"}});
+    if(!factorIdOk(factor?.id)||!factor.totp?.secret)throw Error("No se pudo preparar el autenticador.");
+    let verified=false;
+    try{await totpPrompt([factor],factor.totp);verified=true;return {enabled:true,already:false};}
+    finally{if(!verified)try{await request("/auth/v1/factors/"+factor.id,{method:"DELETE",auth:true});}catch{}}
   }
   async function signIn(email,password){
     session=null;
@@ -102,6 +165,7 @@ window.EMILY_CLOUD=(()=>{
     if(!data?.access_token||!data.user?.id)throw Error("No se pudo iniciar sesión.");
     session={token:data.access_token,expires:Date.now()+Number(data.expires_in||3600)*1000,email:data.user.email||email,userId:data.user.id};
     try{
+      await requireMfa(data.user);
       const role=await request("/rest/v1/rpc/emily_my_role",{method:"POST",body:{},auth:true});
       if(!["admin","seller","inventory","cashier"].includes(role))throw Error("Esta cuenta no tiene un rol activo en Emily. Contacta al administrador.");
       session.role=role;
@@ -126,6 +190,7 @@ window.EMILY_CLOUD=(()=>{
     if(!data?.access_token||!data.user?.id||String(data.user.email||"").toLowerCase()!==email.toLowerCase())throw Error("No se pudo verificar el código.");
     session={token:data.access_token,expires:Date.now()+Number(data.expires_in||3600)*1000,email:data.user.email,userId:data.user.id,recovery:true};
     try{
+      await requireMfa(data.user);
       const role=await request("/rest/v1/rpc/emily_my_role",{method:"POST",body:{},auth:true});
       if(!["admin","seller","inventory","cashier"].includes(role))throw Error("Esta cuenta no tiene un rol activo en Emily. Contacta al administrador.");
       session.role=role;
@@ -360,5 +425,5 @@ window.EMILY_CLOUD=(()=>{
   const paymentReconcile=(clientTransactionId,id)=>request("/functions/v1/emily-payphone-payments",{method:"POST",auth:true,body:{action:"reconcile",clientTransactionId,id}});
   const accessRole=()=>session?.role||null;
   const accountId=()=>session?.userId||null;
-  return {cardPaymentStatus,pricePolicy,priceSchedule,saveShippingQuote,paymentTestPrepare,paymentHistory,paymentPrepareOrder,paymentReconcile,catalogState:state,adminMeta,adminPage,adminLookup,publishPatch,catalogMeta,catalogPage,catalogItems,galleryCovers,galleryGet,galleryURL,gallerySave,galleryUpload,galleryDelete,resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posFindCustomer,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,trackOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,protectAuth,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
+  return {cardPaymentStatus,pricePolicy,priceSchedule,saveShippingQuote,paymentTestPrepare,paymentHistory,paymentPrepareOrder,paymentReconcile,catalogState:state,adminMeta,adminPage,adminLookup,publishPatch,catalogMeta,catalogPage,catalogItems,galleryCovers,galleryGet,galleryURL,gallerySave,galleryUpload,galleryDelete,resetPreview,resetApply,resetHistory,resetDownload,quoteList,quoteSave,quoteAction,publicPromotions,promotionList,promotionSave,promotionPause,returnOrder,activityList,staffList,staffSet,staffInvite,accessRole,accountId,backupSnapshot,cashDashboard,cashDetail,cashAction,cashArchiveTest,cashTestHistory,posRegister,posFindCustomer,posHistory,crmList,crmHistory,crmPermission,analytics,receiptCatalog,receivePurchase,voidPurchase,expenseSave,expenseVoid,financeList,suppliersList,supplierSave,supplierProducts,supplierAssign,stockAlerts,setStockMinimum,managementCosts,managementSetCost,managementMovements,managementReport,ordersReady,createOrder,trackOrder,listOrders,orderEmailSummary,changeOrder,requested,configured,protectAuth,enrollMfa,signIn,signOut,sendRecovery,verifyRecovery,setRecoveredPassword,publicCatalog,publish,readTheme,saveTheme,lookupProduct};
 })();
