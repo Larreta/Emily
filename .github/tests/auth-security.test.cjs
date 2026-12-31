@@ -6,8 +6,8 @@ const fs=require('node:fs');
 const source=fs.readFileSync('cloud.js','utf8');
 const fakeFactor={id:'11111111-2222-3333-4444-555555555555',friendly_name:'Autenticador de prueba',factor_type:'totp',status:'verified'};
 const fakeChallenge='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
-function app({path='/admin',origin='https://emily-cor.pages.dev',mode='ok',verified=false,mfaMode='submit'}={}){
-  const calls=[],widgets=[],removed=[];
+function app({path='/admin',origin='https://emily-cor.pages.dev',mode='ok',verified=false,mfaMode='submit',coldStart=false,firstLoadError=false}={}){
+  const calls=[],widgets=[],removed=[],scriptLoads=[];
   const makeElement=tag=>({tag,style:{},attrs:{},children:[],listeners:{},append(...children){this.children.push(...children)},remove(){},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]||null},focus(){},addEventListener(event,callback){this.listeners[event]=callback}});
   const document={createElement:makeElement,body:makeElement('body'),head:makeElement('head')};
   function walk(node){return [node,...node.children.filter(x=>typeof x==='object').flatMap(walk)];}
@@ -15,8 +15,9 @@ function app({path='/admin',origin='https://emily-cor.pages.dev',mode='ok',verif
     if(mfaMode==='cancel'){nodes.find(x=>x.tag==='button'&&x.textContent==='Cancelar').listeners.click();return;}
     const input=nodes.find(x=>x.tag==='input');input.value='123456';form.listeners.submit({preventDefault(){}});
   });};
-  const turnstile={ready:cb=>cb(),render(mount,opts){const id=widgets.length;widgets.push(opts);queueMicrotask(()=>{if(mode==='error')opts['error-callback']();else opts.callback(mode==='invalid'?'':'fake-token-'+id);});return id;},remove:id=>removed.push(id)};
+  const turnstile={ready(){throw Error("Remove async/defer from the Turnstile api.js script tag before using turnstile.ready().");},render(mount,opts){const id=widgets.length;widgets.push(opts);queueMicrotask(()=>{if(mode==='error')opts['error-callback']();else opts.callback(mode==='invalid'?'':'fake-token-'+id);});return id;},remove:id=>removed.push(id)};
   const window={TIENDA:{urlTiendaPublica:'https://emily-cor.pages.dev/',supabase:{url:'https://mock.supabase.co',publicKey:'sb_publishable_mock'}},turnstile,innerWidth:400};
+  if(coldStart){delete window.turnstile;document.head.append=script=>{scriptLoads.push(script.src);const url=new URL(script.src);assert.equal(script.async,true);assert.equal(url.origin,'https://challenges.cloudflare.com');assert.equal(url.searchParams.get('render'),'explicit');const callback=url.searchParams.get('onload');assert.equal(callback,'emilyTurnstileOnload');queueMicrotask(()=>{if(firstLoadError&&scriptLoads.length===1){script.onerror();return;}window.turnstile=turnstile;window[callback]();});};}
   const profile={id:'fake-user',email:'test@example.invalid',factors:verified?[fakeFactor]:[]};
   const aal2Token='header.'+Buffer.from(JSON.stringify({sub:'fake-user',aal:'aal2'})).toString('base64url')+'.signature';
   const fetch=async(url,opts)=>{
@@ -33,7 +34,7 @@ function app({path='/admin',origin='https://emily-cor.pages.dev',mode='ok',verif
     return {ok:true,status:200,json:async()=>data};
   };
   vm.runInNewContext(source,{window,document,location:{origin,pathname:path,protocol:origin.startsWith('https:')?'https:':'file:'},URL,AbortController,setTimeout,clearTimeout,fetch,console,atob});
-  return {cloud:window.EMILY_CLOUD,calls,widgets,removed};
+  return {cloud:window.EMILY_CLOUD,calls,widgets,removed,scriptLoads};
 }
 test('inicio de sesión: token nuevo, autorización de rol y limpieza',async()=>{
   const a=app();const account=await a.cloud.signIn('test@example.invalid','no-real-password');
@@ -105,4 +106,10 @@ test('MFA: activar voluntariamente requiere crear y verificar el factor, sin dev
 });
 test('MFA: la recuperación también verifica un autenticador ya configurado',async()=>{
   const a=app({verified:true,path:'/recuperar'});const result=await a.cloud.verifyRecovery('test@example.invalid','123456');assert.equal(result.role,'admin');assert.equal(a.calls[1].p,'/auth/v1/factors/'+fakeFactor.id+'/challenge');assert.equal(a.calls[2].p,'/auth/v1/factors/'+fakeFactor.id+'/verify');
+});
+test('Turnstile: carga asíncrona mediante callback oficial, sin usar ready()',async()=>{
+  const a=app({coldStart:true});const result=await a.cloud.signIn('test@example.invalid','no-real-password');assert.equal(result.role,'admin');assert.equal(a.scriptLoads.length,1);assert.equal(a.calls[0].body.gotrue_meta_security.captcha_token,'fake-token-0');
+});
+test('Turnstile: error de red impide enviar credenciales y permite reintentar',async()=>{
+  const a=app({coldStart:true,firstLoadError:true});await assert.rejects(a.cloud.signIn('test@example.invalid','no-real-password'),/No se pudo conectar/);assert.equal(a.calls.length,0);const result=await a.cloud.signIn('test@example.invalid','no-real-password');assert.equal(result.role,'admin');assert.equal(a.scriptLoads.length,2);
 });
