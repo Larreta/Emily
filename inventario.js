@@ -100,12 +100,43 @@ function render(){
  if($("adminPrevious"))$("adminPrevious").hidden=!paged;
  $("adminMore").textContent=paged?"Siguiente":"Mostrar más productos";
  $("adminCount").textContent=paged?("Página "+(pageIndex+1)+" · "+filtered.length+" fichas"+(dirty?" · Cambios pendientes":"")):("Mostrando "+Math.min(filtered.length,adminLimit)+" de "+filtered.length+" productos");buttons();
- $("catalog-list").innerHTML=filtered.slice(0,adminLimit).map(p=>{
+ // Build inventory rows with DOM nodes: product data remains text, never executable HTML.
+ const el=(tag,attrs={},children=[])=>{
+  const node=document.createElement(tag);
+  for(const [name,value] of Object.entries(attrs)){
+   if(name==="class")node.className=value;
+   else if(name==="open")node.open=Boolean(value);
+   else node.setAttribute(name,String(value));
+  }
+  node.append(...children);return node;
+ };
+ const makeButton=(cls,text,attrs={})=>el("button",{class:cls,type:"button",...attrs},[text]);
+ const rows=filtered.slice(0,adminLimit).map(p=>{
   const n=S.total(p),choices=C.choices(p),split=S.hasVariants(p),hasLabels=split||choices.length>1;
-  const qrButton=(v,i,full=false)=>'<button class="variant-qr-button" type="button" data-variant-qr="'+escape(p.id)+'" data-variant-index="'+i+'" aria-label="Generar QR: '+escape(p.nombre)+' · '+escape(v.talla)+' / '+escape(v.color)+'">'+(full?escape(v.talla)+' / '+escape(v.color)+' · QR':'Generar QR')+'</button>';
-  const sharedLabels=!split&&choices.length>1?'<details class="shared-qr-list"><summary>QR individuales por talla y color ('+choices.length+')</summary><p class="small-help">El stock es compartido. Para controlar cada combinación por separado, edita el producto y selecciona stock por talla y color.</p><div class="shared-qr-buttons">'+choices.map((v,i)=>qrButton(v,i,true)).join("")+'</div></details>':"";
-  return '<details class="product-row" data-id="'+escape(p.id)+'" '+(opened.has(p.id)?'open':'')+'><summary><span class="summary-main"><strong>'+escape(p.nombre)+'</strong><small>'+escape(p.id)+' · '+escape(p.categoria)+' · $'+Number(p.precio).toFixed(2)+'</small></span><span class="total-badge '+state(n)+'" data-total="'+escape(p.id)+'">'+escape(label(n))+'</span></summary><div class="variants"><div class="product-tools"><button class="secondary" type="button" data-admin-edit="'+escape(p.id)+'">Editar producto</button><button class="secondary" type="button" data-admin-qr="'+escape(p.id)+'">'+(hasLabels?"QR general":"Generar QR")+'</button><button class="secondary replace-button" type="button" data-admin-replace="'+escape(p.id)+'">Reemplazar por QR / barras</button></div><p class="variants-head">'+(S.hasVariants(p)?"Stock por talla y color":"Stock compartido para el modelo")+'</p>'+inventoryRows(p).map((v,i)=>'<div class="variant-row" data-row="'+i+'" data-product-id="'+escape(p.id)+'"><div><span class="label">Talla</span><br>'+escape(v.talla)+'</div><div><span class="label">Color</span><br>'+escape(v.color)+'</div><label>Unidades<input class="stock-input '+(v.stock===0?'zero':'')+'" type="number" min="0" step="1" max="999999" value="'+v.stock+'" aria-label="Unidades de '+escape(p.nombre)+' '+escape(v.talla)+' '+escape(v.color)+'"></label><div class="variant-actions"><input type="number" class="op-qty" min="1" max="999999" step="1" value="1" aria-label="Cantidad de operación"><button type="button" data-action="sale">Ajuste −</button><button type="button" data-action="restock">Entrada +</button>'+(split?qrButton(v,i):"")+'</div></div>').join("")+sharedLabels+'</div></details>';
- }).join("")||'<p class="empty">No se encontraron modelos con esos filtros.</p>';
+  const qrButton=(v,i,full=false)=>makeButton("variant-qr-button",full?String(v.talla)+" / "+String(v.color)+" · QR":"Generar QR",{"data-variant-qr":p.id,"data-variant-index":i,"aria-label":"Generar QR: "+p.nombre+" · "+v.talla+" / "+v.color});
+  const tools=el("div",{class:"product-tools"},[
+   makeButton("secondary","Editar producto",{"data-admin-edit":p.id}),
+   makeButton("secondary",hasLabels?"QR general":"Generar QR",{"data-admin-qr":p.id}),
+   makeButton("secondary replace-button","Reemplazar por QR / barras",{"data-admin-replace":p.id})
+  ]);
+  const variantRows=inventoryRows(p).map((v,i)=>{
+   const actions=el("div",{class:"variant-actions"},[
+    el("input",{type:"number",class:"op-qty",min:1,max:999999,step:1,value:1,"aria-label":"Cantidad de operación"}),
+    el("button",{type:"button","data-action":"sale"},["Ajuste −"]),el("button",{type:"button","data-action":"restock"},["Entrada +"])
+   ]);
+   if(split)actions.append(qrButton(v,i));
+   return el("div",{class:"variant-row","data-row":i,"data-product-id":p.id},[
+    el("div",{},[el("span",{class:"label"},["Talla"]),el("br"),String(v.talla)]),
+    el("div",{},[el("span",{class:"label"},["Color"]),el("br"),String(v.color)]),
+    el("label",{},["Unidades",el("input",{class:"stock-input "+(v.stock===0?"zero":""),type:"number",min:0,step:1,max:999999,value:v.stock,"aria-label":"Unidades de "+p.nombre+" "+v.talla+" "+v.color})]),actions
+   ]);
+  });
+  const variants=el("div",{class:"variants"},[tools,el("p",{class:"variants-head"},[split?"Stock por talla y color":"Stock compartido para el modelo"]),...variantRows]);
+  if(!split&&choices.length>1)variants.append(el("details",{class:"shared-qr-list"},[el("summary",{},["QR individuales por talla y color ("+choices.length+")"]),el("p",{class:"small-help"},["El stock es compartido. Para controlar cada combinación por separado, edita el producto y selecciona stock por talla y color."]),el("div",{class:"shared-qr-buttons"},choices.map((v,i)=>qrButton(v,i,true)))]));
+  const summary=el("summary",{},[el("span",{class:"summary-main"},[el("strong",{},[String(p.nombre)]),el("small",{},[String(p.id)+" · "+String(p.categoria)+" · $"+Number(p.precio).toFixed(2)])]),el("span",{class:"total-badge "+state(n),"data-total":p.id},[String(label(n))])]);
+  return el("details",{class:"product-row","data-id":p.id,open:opened.has(p.id)},[summary,variants]);
+ });
+ $("catalog-list").replaceChildren(...(rows.length?rows:[el("p",{class:"empty"},["No se encontraron modelos con esos filtros."])]));
  document.querySelectorAll(".product-row").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)opened.add(d.dataset.id);else opened.delete(d.dataset.id);}));
 }
 function update(p,index,next){
@@ -326,4 +357,3 @@ if(online&&isAdmin&&window.STORE_MANAGEMENT)window.STORE_MANAGEMENT.init(window.
 return {hasChanges:()=>dirty,discardChanges:()=>{dirty=false;}};
 };
 if(document.body.dataset.mode!=="online")window.EMILY_INIT_INVENTORY();
-
