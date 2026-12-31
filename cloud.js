@@ -89,13 +89,19 @@ window.EMILY_CLOUD=(()=>{
         panel.append(title,hint,mount,cancel);overlay.append(panel);document.body.append(overlay);cancel.focus();
         let widget=null,timer,settled=false;
         const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);try{if(widget!==null)api.remove(widget);}catch{}overlay.remove();if(error)reject(error);else resolve(value);};
-        const fail=()=>finish(Error("No se completó la verificación de seguridad. Vuelve a intentarlo."));
+        const fail=()=>finish(Error("La respuesta de seguridad no es válida. Vuelve a iniciar sesión."));
+        const challengeError=code=>{
+          const id=typeof code==="number"||typeof code==="string"?String(code):"";
+          const detail=/^[0-9]{6}$/.test(id)?" (código "+id+")":"";
+          finish(Error("Cloudflare no pudo completar la verificación"+detail+". Vuelve a iniciar sesión."));
+          return true;
+        };
         cancel.addEventListener("click",()=>finish(Error("Verificación cancelada. Puedes intentarlo otra vez.")));
         timer=setTimeout(()=>finish(Error("La verificación caducó. Vuelve a intentarlo.")),180000);
         try{
-          widget=api.render(mount,{sitekey:captchaSiteKey,language:"es",size:window.innerWidth<380?"compact":"flexible",retry:"never","refresh-expired":"never","refresh-timeout":"never",callback:value=>{if(typeof value!=="string"||!value||value.length>2048){fail();return;}finish(null,value);},"error-callback":()=>{fail();return true;},"expired-callback":fail,"timeout-callback":fail});
+          widget=api.render(mount,{sitekey:captchaSiteKey,language:"es",size:window.innerWidth<380?"compact":"flexible",retry:"never","refresh-expired":"never","refresh-timeout":"never",callback:value=>{if(typeof value!=="string"||!value||value.length>2048){fail();return;}finish(null,value);},"error-callback":challengeError,"expired-callback":()=>finish(Error("La respuesta de Cloudflare caducó. Vuelve a iniciar sesión.")),"timeout-callback":()=>finish(Error("Se agotó el tiempo para marcar la casilla. Vuelve a iniciar sesión."))});
           if(settled&&widget!==null)try{api.remove(widget);}catch{}
-        }catch{fail();}
+        }catch{finish(Error("No se pudo mostrar la verificación de Cloudflare. Recarga la página."));}
       });
       return {...body,gotrue_meta_security:{captcha_token:token}};
     }finally{captchaBusy=false;}
